@@ -59,4 +59,10 @@ describe("calculateCheckoutPricing", () => {
     const result = calculateCheckoutPricing(500, "standard", 0, null, -5);
     expect(result.shipping).toBe(0);
   });
+
+  it("keeps free shipping even when a coupon discounts the subtotal below the threshold", () => {
+    const result = calculateCheckoutPricing(1498, "standard", 1498, "HAMZAONE5");
+    expect(result.shipping).toBe(0);
+    expect(result.total).toBe(0);
+  });
 });

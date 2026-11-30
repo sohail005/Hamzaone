@@ -25,7 +25,7 @@ export function calculateCheckoutPricing(
   const safeDiscount = Math.max(0, Math.min(discount, subtotal));
   const discountedSubtotal = Math.max(0, subtotal - safeDiscount);
 
-  const freeStandardShipping = shippingMethod === "standard" && discountedSubtotal >= freeShippingThreshold;
+  const freeStandardShipping = shippingMethod === "standard" && subtotal >= freeShippingThreshold;
   const shipping = freeStandardShipping
     ? 0
     : realShippingCost !== undefined
