@@ -263,7 +263,7 @@ function SettingsContent() {
                     id="free-shipping-threshold"
                     label="Free standard shipping above (₹)"
                     type="number"
-                    placeholder="1499"
+                    placeholder="1000"
                     value={form.freeShippingThreshold}
                     onChange={(e) => setForm({ ...form, freeShippingThreshold: e.target.value })}
                     hint="Orders at or above this subtotal get free standard shipping. Express shipping is never free."
