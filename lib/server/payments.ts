@@ -16,8 +16,8 @@ export function getRazorpayCredentials(env: RazorpayEnvironment): RazorpayCreden
   if (!keyId || !keySecret) {
     return { ok: false, error: "Razorpay test credentials are not configured." };
   }
-  if (!keyId.startsWith("rzp_test_")) {
-    return { ok: false, error: "Only Razorpay test-mode keys are accepted." };
+  if (!keyId.startsWith("rzp_test_") && !keyId.startsWith("rzp_live_")) {
+    return { ok: false, error: "Razorpay key ID has an unrecognized prefix." };
   }
 
   return { ok: true, keyId, keySecret, authorization: `Basic ${btoa(`${keyId}:${keySecret}`)}` };
