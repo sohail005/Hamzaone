@@ -1,16 +1,10 @@
-import { getAuthKV, getUserFromRequestCookie } from "@/lib/server/auth";
 import { getKV, getWorkerEnv } from "@/lib/server/kv";
 import { getAdminResource, getAllAdminResources, isAdminResource } from "@/lib/server/admin-store";
+import { requireAdmin } from "@/lib/server/require-admin";
 
 export async function GET(request: Request) {
-  const authKv = await getAuthKV();
-  const user = authKv ? await getUserFromRequestCookie(authKv, request) : null;
-  if (!user) {
-    return Response.json({ error: "Unauthorized." }, { status: 401 });
-  }
-  if (user.role !== "admin") {
-    return Response.json({ error: "Forbidden." }, { status: 403 });
-  }
+  const admin = await requireAdmin(request);
+  if (admin instanceof Response) return admin;
 
   const env = await getWorkerEnv();
   const kv = getKV(env, "DATA_KV");

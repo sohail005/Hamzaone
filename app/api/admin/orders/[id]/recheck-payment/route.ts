@@ -1,8 +1,8 @@
-import { getAuthKV, getUserFromRequestCookie } from "@/lib/server/auth";
 import { getKV, getWorkerEnv } from "@/lib/server/kv";
 import { getRazorpayCredentials, jsonError, readJson } from "@/lib/server/payments";
 import { readStoredOrder, updateStoredOrder } from "@/lib/server/orders-store";
 import { fulfillPaidOrder } from "@/lib/server/order-fulfillment";
+import { requireAdmin } from "@/lib/server/require-admin";
 
 type RazorpayPayment = { id: string; status: string; amount: number; currency: string; order_id: string };
 
@@ -22,11 +22,8 @@ function isRazorpayPayment(value: unknown): value is RazorpayPayment {
 // e.g. the customer closed the tab before verify-payment ran and the webhook
 // secret was never configured, so no automatic confirmation ever arrived.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const authKv = await getAuthKV();
-  const user = authKv ? await getUserFromRequestCookie(authKv, request) : null;
-  if (!user || user.role !== "admin") {
-    return Response.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const admin = await requireAdmin(request);
+  if (admin instanceof Response) return admin;
 
   const { id } = await params;
   const env = await getWorkerEnv();

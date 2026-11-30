@@ -75,7 +75,11 @@ export async function GET(request: Request) {
     // admin there instead of into the customer-facing store. Any other
     // explicit `next` (e.g. the middleware's /admin redirect) is respected as-is.
     const isGenericDefault = !next || next === "/account" || next === "/account?welcome=1";
-    const destination = next && next.startsWith("/") && !isGenericDefault ? next : user.role === "admin" ? "/admin" : "/account";
+    // "//evil.com" and "/\evil.com" both pass a bare startsWith("/") check but
+    // are protocol-relative URLs browsers will follow off-site — require a
+    // single leading slash followed by a non-slash, non-backslash character.
+    const isSafeNext = typeof next === "string" && /^\/(?!\/|\\)/.test(next);
+    const destination = isSafeNext && !isGenericDefault ? next : user.role === "admin" ? "/admin" : "/account";
 
     return new Response(null, {
       status: 302,

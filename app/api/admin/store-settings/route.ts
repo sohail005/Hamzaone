@@ -1,13 +1,7 @@
 import { revalidatePath } from "next/cache";
-import { getAuthKV, getUserFromRequestCookie } from "@/lib/server/auth";
 import { getKV, getWorkerEnv } from "@/lib/server/kv";
 import { getStoreSettings, updateStoreSettings, type StoreSettings } from "@/lib/server/store-settings-store";
-
-async function requireAdmin(request: Request) {
-  const authKv = await getAuthKV();
-  const user = authKv ? await getUserFromRequestCookie(authKv, request) : null;
-  return user && user.role === "admin" ? user : null;
-}
+import { requireAdmin } from "@/lib/server/require-admin";
 
 export async function GET() {
   // Public: the storefront (cart/checkout shipping rates, site theming) reads
@@ -28,9 +22,7 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   const user = await requireAdmin(request);
-  if (!user) {
-    return Response.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  if (user instanceof Response) return user;
 
   const env = await getWorkerEnv();
   const kv = getKV(env, "DATA_KV");

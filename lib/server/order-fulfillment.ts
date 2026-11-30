@@ -1,6 +1,6 @@
 import type { CloudflareEnv, KVStore } from "@/lib/server/kv";
 import type { EmailEnv } from "@/lib/server/email";
-import { updateStoredOrder, type StoredOrder } from "@/lib/server/orders-store";
+import { readStoredOrder, updateStoredOrder, type StoredOrder } from "@/lib/server/orders-store";
 import { incrementCouponUsage, recordOrderInventoryUsage } from "@/lib/server/admin-store";
 import { sendOrderConfirmedEmail, notifyAdminNewOrder } from "@/lib/server/email-templates/orders";
 import { decrementStock, getProductBySlug } from "@/lib/server/products-store";
@@ -61,6 +61,18 @@ export async function fulfillPaidOrder(
   order: StoredOrder,
   paymentId: string,
 ): Promise<StoredOrder> {
+  // verify-payment, the webhook, and the admin recheck-payment endpoint can
+  // all race to call this for the same order (e.g. Razorpay's webhook firing
+  // while the client's verify-payment call is still in flight). Re-check
+  // right before writing to close as much of that window as KV's lack of a
+  // conditional/compare-and-swap write allows — re-running this would
+  // double-decrement stock, double-count a coupon use, and book a second
+  // courier shipment.
+  const fresh = await readStoredOrder(ordersKV, order.id);
+  if (fresh?.paymentStatus === "paid") {
+    return fresh;
+  }
+
   const now = new Date().toISOString();
   let updated: StoredOrder = {
     ...order,

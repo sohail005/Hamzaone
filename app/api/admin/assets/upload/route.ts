@@ -1,5 +1,6 @@
-import { checkRateLimit, getAuthKV, getUserFromRequestCookie } from "@/lib/server/auth";
+import { checkRateLimit, getAuthKV } from "@/lib/server/auth";
 import { getR2, getWorkerEnv, slugify } from "@/lib/server/kv";
+import { requireAdmin } from "@/lib/server/require-admin";
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const MAX_VIDEO_SIZE = 50 * 1024 * 1024;
@@ -32,12 +33,10 @@ function detectMimeType(bytes: Uint8Array): string | null {
 }
 
 export async function POST(request: Request) {
-  const authKv = await getAuthKV();
-  const user = authKv ? await getUserFromRequestCookie(authKv, request) : null;
-  if (!user || user.role !== "admin") {
-    return Response.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const admin = await requireAdmin(request);
+  if (admin instanceof Response) return admin;
 
+  const authKv = await getAuthKV();
   const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
   if (authKv) {
     const allowed = await checkRateLimit(authKv, `admin-assets-upload:${ip}`, 40);

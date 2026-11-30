@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
-import { getAuthKV, getUserFromRequestCookie } from "@/lib/server/auth";
 import { getKV, getWorkerEnv } from "@/lib/server/kv";
 import { getHomeSettings, updateHomeSettings } from "@/lib/server/home-settings-store";
+import { requireAdmin } from "@/lib/server/require-admin";
 
 export async function GET() {
   const env = await getWorkerEnv();
@@ -19,11 +19,8 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const authKv = await getAuthKV();
-  const user = authKv ? await getUserFromRequestCookie(authKv, request) : null;
-  if (!user || user.role !== "admin") {
-    return Response.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const admin = await requireAdmin(request);
+  if (admin instanceof Response) return admin;
 
   const env = await getWorkerEnv();
   const kv = getKV(env, "DATA_KV");
