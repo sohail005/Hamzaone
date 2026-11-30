@@ -4,7 +4,7 @@ export type ShippingMethod = "standard" | "express";
 // yet (no delivery address/pincode entered, or Skyfleet is unreachable) —
 // see lib/skyfleet.ts#checkServiceability for the real per-route cost.
 export const FALLBACK_SHIPPING: Record<ShippingMethod, number> = { standard: 79, express: 149 };
-export const DEFAULT_FREE_SHIPPING_THRESHOLD = 1499;
+export const DEFAULT_FREE_SHIPPING_THRESHOLD = 1000;
 
 // Coupon validity (does it exist, is it enabled, has it expired, is the minimum
 // order met) is resolved against admin-managed coupons in KV — see
