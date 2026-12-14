@@ -203,12 +203,16 @@ export async function checkRateLimit(kv: KVStore, bucket: string, max: number) {
 
 const DEFAULT_ALLOWED_ORIGINS = ["http://localhost:3000", "http://localhost:8788"];
 
+export function isAllowedOriginHost(origin: string, env: { ALLOWED_ORIGINS?: unknown }): boolean {
+  const configured = typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS : "";
+  const allowlist = [...DEFAULT_ALLOWED_ORIGINS, ...configured.split(",").map((s) => s.trim()).filter(Boolean)];
+  return allowlist.includes(origin);
+}
+
 export function resolveAllowedOrigin(request: Request, env: { ALLOWED_ORIGINS?: unknown }): string | null {
   const origin = request.headers.get("Origin");
   if (!origin) return null;
-  const configured = typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS : "";
-  const allowlist = [...DEFAULT_ALLOWED_ORIGINS, ...configured.split(",").map((s) => s.trim()).filter(Boolean)];
-  return allowlist.includes(origin) ? origin : null;
+  return isAllowedOriginHost(origin, env) ? origin : null;
 }
 
 export function corsHeaders(origin: string | null, methods: string) {

@@ -1,6 +1,7 @@
 import { createSessionForUser, getAuthKV, getUserByEmail, normalizeEmail, putUser, sessionCookieHeader } from "@/lib/server/auth";
 import { getWorkerEnv } from "@/lib/server/kv";
 import { exchangeGoogleCode, fetchGoogleProfile, GOOGLE_STATE_COOKIE } from "@/lib/server/google-auth";
+import { isSafeNextPath } from "@/lib/shared/safe-redirect";
 
 function readCookie(request: Request, name: string) {
   const cookieHeader = request.headers.get("cookie") ?? "";
@@ -75,11 +76,7 @@ export async function GET(request: Request) {
     // admin there instead of into the customer-facing store. Any other
     // explicit `next` (e.g. the middleware's /admin redirect) is respected as-is.
     const isGenericDefault = !next || next === "/account" || next === "/account?welcome=1";
-    // "//evil.com" and "/\evil.com" both pass a bare startsWith("/") check but
-    // are protocol-relative URLs browsers will follow off-site — require a
-    // single leading slash followed by a non-slash, non-backslash character.
-    const isSafeNext = typeof next === "string" && /^\/(?!\/|\\)/.test(next);
-    const destination = isSafeNext && !isGenericDefault ? next : user.role === "admin" ? "/admin" : "/account";
+    const destination = isSafeNextPath(next) && !isGenericDefault ? next : user.role === "admin" ? "/admin" : "/account";
 
     return new Response(null, {
       status: 302,

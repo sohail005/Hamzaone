@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Manrope, Inter } from "next/font/google";
+import { headers } from "next/headers";
 import { getKV, getWorkerEnv } from "@/lib/server/kv";
 import { getStoreSettings } from "@/lib/server/store-settings-store";
 import "./globals.css";
@@ -83,7 +84,7 @@ const organizationJsonLd = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const accentVars = await getAccentVars();
+  const [accentVars, nonce] = await Promise.all([getAccentVars(), headers().then((h) => h.get("x-nonce") ?? undefined)]);
   return (
     <html
       lang="en"
@@ -93,6 +94,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-bg text-text">
         <script
           type="application/ld+json"
+          nonce={nonce}
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
         {children}

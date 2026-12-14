@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { fetchProduct } from "@/lib/server/catalog";
 import { ProductDetail } from "@/components/ProductDetail";
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const product = await fetchProduct(slug);
+  const [product, nonce] = await Promise.all([fetchProduct(slug), headers().then((h) => h.get("x-nonce") ?? undefined)]);
   if (!product) notFound();
 
   const productJsonLd = {
@@ -58,8 +59,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   return (
     <Suspense>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+      <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
+      <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
       <ProductDetail product={product} />
     </Suspense>
   );

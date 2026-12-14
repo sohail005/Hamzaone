@@ -6,12 +6,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AuthLayout } from "@/components/AuthLayout";
 import { Field, PasswordField } from "@/components/Input";
 import { Button } from "@/components/Button";
+import { isSafeNextPath } from "@/lib/shared/safe-redirect";
 
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const expired = params.get("expired") === "1";
-  const next = params.get("next");
+  const rawNext = params.get("next");
+  const next = isSafeNextPath(rawNext) ? rawNext : null;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
