@@ -154,6 +154,7 @@ export function CheckoutFlow() {
   const [terms, setTerms] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [modalOpen, setModalOpen] = useState(false);
+  const [confirmingPrice, setConfirmingPrice] = useState(false);
 
   const activeCouponCode = buyNowProduct ? null : couponCode;
   const activeCouponDiscount = buyNowProduct ? 0 : couponDiscount;
@@ -162,7 +163,7 @@ export function CheckoutFlow() {
       ? delivery.result.expressShippingCost
       : delivery.result.standardShippingCost
     : undefined;
-  const { rates: shippingRates, freeShippingThreshold } = useShippingRates();
+  const { rates: shippingRates, freeShippingThreshold, refresh: refreshShippingRates } = useShippingRates();
   const pricing = useMemo(
     () => calculateCheckoutPricing(subtotal, shippingMethod, activeCouponDiscount, activeCouponCode, realShippingCost, shippingRates, freeShippingThreshold),
     [activeCouponCode, activeCouponDiscount, realShippingCost, shippingMethod, subtotal, shippingRates, freeShippingThreshold],
@@ -232,6 +233,30 @@ export function CheckoutFlow() {
       setCouponError(err instanceof Error ? err.message : "Could not apply this coupon.");
     } finally {
       setCouponChecking(false);
+    }
+  }
+
+  // Re-fetch shipping settings and re-validate the coupon right before opening
+  // the payment modal — both are only fetched once on page load otherwise, so
+  // if an admin changes shipping rates/thresholds or the coupon's validity
+  // while this tab is open, the displayed total can drift from what the
+  // server actually charges at order-creation time. This keeps the "Pay ₹X"
+  // button's amount accurate at the moment that matters.
+  async function openPaymentModal() {
+    setConfirmingPrice(true);
+    try {
+      await refreshShippingRates();
+      if (activeCouponCode) {
+        try {
+          const result = await api.coupons.validate(activeCouponCode, subtotal);
+          setCoupon(result.couponCode, result.discount);
+        } catch {
+          setCoupon(null, 0);
+        }
+      }
+    } finally {
+      setConfirmingPrice(false);
+      setModalOpen(true);
     }
   }
 
@@ -434,8 +459,8 @@ export function CheckoutFlow() {
                 <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5" />
                 I agree to the <Link href="/terms" className="underline">terms and conditions</Link>.
               </label>
-              <Button disabled={!terms} size="lg" onClick={() => setModalOpen(true)}>
-                Pay {formatINR(total)} securely
+              <Button disabled={!terms || confirmingPrice} loading={confirmingPrice} size="lg" onClick={openPaymentModal}>
+                {confirmingPrice ? "Confirming price…" : `Pay ${formatINR(total)} securely`}
               </Button>
             </div>
           )}
