@@ -1,6 +1,6 @@
 import type { KVStore } from "./kv";
 
-const ADMIN_RESOURCES = ["customers", "coupons", "payments", "production", "inventory"] as const;
+const ADMIN_RESOURCES = ["customers", "coupons", "payments", "production", "inventory", "newsletter"] as const;
 
 export type AdminResource = (typeof ADMIN_RESOURCES)[number];
 
@@ -205,4 +205,25 @@ export async function updateProductionStage(kv: KVStore, id: string, stage: stri
   const next = cards.map((c) => (c.id === id ? { ...c, stage } : c));
   await kv.put(resourceKey("production"), JSON.stringify(next));
   return next;
+}
+
+export type StoredNewsletterSubscriber = { email: string; subscribedAt: string };
+
+function isStoredNewsletterSubscriber(value: unknown): value is StoredNewsletterSubscriber {
+  if (typeof value !== "object" || value === null) return false;
+  const s = value as Record<string, unknown>;
+  return typeof s.email === "string" && typeof s.subscribedAt === "string";
+}
+
+export async function listNewsletterSubscribers(kv: KVStore): Promise<StoredNewsletterSubscriber[]> {
+  const value = await readResource<unknown[]>(kv, "newsletter");
+  return Array.isArray(value) ? value.filter(isStoredNewsletterSubscriber) : [];
+}
+
+export async function addNewsletterSubscriber(kv: KVStore, emailInput: string): Promise<void> {
+  const email = emailInput.trim().toLowerCase();
+  const subscribers = await listNewsletterSubscribers(kv);
+  if (subscribers.some((s) => s.email === email)) return;
+  const next = [...subscribers, { email, subscribedAt: new Date().toISOString() }];
+  await kv.put(resourceKey("newsletter"), JSON.stringify(next));
 }

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   LayoutDashboard, Package, FolderTree, ShoppingBag, Factory, FileText,
-  Users, Boxes, Ticket, CreditCard, BarChart3, Settings, ChevronsLeft, ChevronsRight, ExternalLink, Star, LogOut,
+  Users, Boxes, Ticket, CreditCard, BarChart3, Settings, ChevronsLeft, ChevronsRight, ExternalLink, Star, LogOut, Mail,
 } from "lucide-react";
 import { cx } from "@/lib/format";
 
@@ -20,6 +20,7 @@ const ITEMS = [
   { href: "/admin/inventory", label: "Inventory", icon: Boxes },
   { href: "/admin/coupons", label: "Coupons", icon: Ticket },
   { href: "/admin/reviews", label: "Reviews", icon: Star },
+  { href: "/admin/newsletter", label: "Newsletter", icon: Mail },
   { href: "/admin/payments", label: "Payments", icon: CreditCard },
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/admin/settings", label: "Settings", icon: Settings },

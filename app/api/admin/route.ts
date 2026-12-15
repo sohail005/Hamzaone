@@ -24,6 +24,7 @@ export async function GET(request: Request) {
         payments: all.payments,
         production: all.production,
         inventory: all.inventory,
+        newsletter: all.newsletter,
       });
     }
 

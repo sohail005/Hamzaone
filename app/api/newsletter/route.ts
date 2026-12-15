@@ -1,5 +1,6 @@
 import { checkRateLimit, getAuthKV } from "@/lib/server/auth";
-import { isRecord } from "@/lib/server/kv";
+import { addNewsletterSubscriber } from "@/lib/server/admin-store";
+import { getKV, getWorkerEnv, isRecord } from "@/lib/server/kv";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -18,6 +19,13 @@ export async function POST(request: Request) {
   if (!EMAIL_RE.test(email)) {
     return Response.json({ error: "Enter a valid email address." }, { status: 400 });
   }
+
+  const env = await getWorkerEnv();
+  const dataKv = getKV(env, "DATA_KV");
+  if (!dataKv) {
+    return Response.json({ error: "Something went wrong. Try again." }, { status: 503 });
+  }
+  await addNewsletterSubscriber(dataKv, email);
 
   return Response.json({ ok: true });
 }
