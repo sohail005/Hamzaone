@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useCart, cartTotals } from "@/store/cart";
+import { useCheckoutForm } from "@/store/checkout-form";
 import { api } from "@/lib/api";
 import type { Product } from "@/data/products";
 import { formatINR, cx } from "@/lib/format";
@@ -12,7 +13,7 @@ import { Field, PhoneField } from "./Input";
 import { Stepper } from "./Stepper";
 import { RazorpayModal } from "./RazorpayModal";
 import { useDeliveryEstimate } from "@/lib/useDeliveryEstimate";
-import { calculateCheckoutPricing, type ShippingMethod } from "@/lib/checkout-pricing";
+import { calculateCheckoutPricing } from "@/lib/checkout-pricing";
 import { useShippingRates } from "@/lib/useShippingRates";
 import { cartChargeableWeightKg } from "@/lib/shipping";
 
@@ -84,17 +85,17 @@ export function CheckoutFlow() {
   const { subtotal } = cartTotals(effectiveLines);
   const chargeableWeightKg = useMemo(() => cartChargeableWeightKg(effectiveLines), [effectiveLines]);
 
-  const [contact, setContact] = useState({ name: "", email: "", phone: "" });
-  const [address, setAddress] = useState<{
-    name: string;
-    pin: string;
-    line1: string;
-    line2: string;
-    landmark: string;
-    city: string;
-    state: string;
-    type: "Home" | "Work";
-  }>({ name: "", pin: "", line1: "", line2: "", landmark: "", city: "", state: "", type: "Home" });
+  // Persisted via useCheckoutForm (localStorage, same pattern as the cart
+  // store) so contact/address/shipping-method survive a page refresh — the
+  // `step` URL param already survives a reload on its own, so without this
+  // the form fields behind it would come back blank while the stepper still
+  // shows those steps as done.
+  const contact = useCheckoutForm((s) => s.contact);
+  const setContact = useCheckoutForm((s) => s.setContact);
+  const address = useCheckoutForm((s) => s.address);
+  const setAddress = useCheckoutForm((s) => s.setAddress);
+  const shippingMethod = useCheckoutForm((s) => s.shippingMethod);
+  const setShippingMethod = useCheckoutForm((s) => s.setShippingMethod);
 
   type SavedAddress = {
     id: string;
@@ -115,7 +116,6 @@ export function CheckoutFlow() {
 
   function applySavedAddress(saved: SavedAddress) {
     setAddress({
-      name: saved.name,
       pin: saved.pin,
       line1: saved.line1,
       line2: saved.line2 ?? "",
@@ -138,7 +138,8 @@ export function CheckoutFlow() {
         if (!active || !result) return;
         setSavedAddresses(result.addresses);
         const defaultAddress = result.addresses.find((a) => a.isDefault) ?? result.addresses[0];
-        if (defaultAddress) applySavedAddress(defaultAddress);
+        // Don't clobber an address already restored from a previous session.
+        if (defaultAddress && !useCheckoutForm.getState().address.line1) applySavedAddress(defaultAddress);
       })
       .catch(() => {
         // Guest checkout, or the saved-address lookup failed — keep the blank manual-entry form.
@@ -150,7 +151,6 @@ export function CheckoutFlow() {
   }, []);
 
   const delivery = useDeliveryEstimate();
-  const [shippingMethod, setShippingMethod] = useState<ShippingMethod>("standard");
   const [terms, setTerms] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [modalOpen, setModalOpen] = useState(false);
@@ -199,7 +199,6 @@ export function CheckoutFlow() {
       return;
     }
     const e: Record<string, string> = {};
-    if (!address.name) e.name = "Name is required.";
     if (!/^\d{6}$/.test(address.pin)) e.pin = "Enter a valid 6-digit PIN code.";
     if (!address.line1) e.line1 = "Address line 1 is required.";
     if (!address.city) e.city = "City is required.";
@@ -207,7 +206,7 @@ export function CheckoutFlow() {
     setErrors(e);
     if (Object.keys(e).length === 0) {
       if (saveToAccount) {
-        api.addresses.create(address).catch(() => {
+        api.addresses.create({ ...address, name: contact.name }).catch(() => {
           // Non-blocking — checkout should proceed even if saving the address fails.
         });
       }
@@ -325,7 +324,6 @@ export function CheckoutFlow() {
 
               {selectedAddressId === "new" && (
                 <>
-              <Field id="addr-name" label="Full name" value={address.name} onChange={(e) => setAddress({ ...address, name: e.target.value })} error={errors.name} />
               <div>
                 <Field id="pin" label="PIN code" value={address.pin} maxLength={6} onChange={(e) => setAddress({ ...address, pin: e.target.value })} error={errors.pin} />
                 {delivery.status === "loading" && <p className="mt-1 text-sm text-text-muted">Checking delivery…</p>}
@@ -374,7 +372,7 @@ export function CheckoutFlow() {
                   <button onClick={() => goto("address")} className="text-xs font-semibold text-accent-text">Change</button>
                 </div>
                 <p className="mt-1 text-sm text-text-muted">
-                  {address.name} · {address.line1}{address.line2 ? `, ${address.line2}` : ""}, {address.city}, {address.state} {address.pin}
+                  {contact.name} · {address.line1}{address.line2 ? `, ${address.line2}` : ""}, {address.city}, {address.state} {address.pin}
                 </p>
               </div>
               {[
@@ -423,7 +421,7 @@ export function CheckoutFlow() {
                   <h3 className="text-sm font-semibold">Shipping address</h3>
                   <button onClick={() => goto("address")} className="text-xs font-semibold text-accent-text">Edit</button>
                 </div>
-                <p className="text-sm text-text-muted">{address.name}, {address.line1}, {address.city}, {address.state} {address.pin}</p>
+                <p className="text-sm text-text-muted">{contact.name}, {address.line1}, {address.city}, {address.state} {address.pin}</p>
               </div>
               <div>
                 <div className="flex items-center justify-between">
@@ -488,7 +486,7 @@ export function CheckoutFlow() {
           shippingMethod={shippingMethod}
           couponCode={pricing.couponCode}
           customer={contact}
-          address={address}
+          address={{ ...address, name: contact.name }}
           onResult={handleResult}
           onClose={() => {
             setModalOpen(false);
