@@ -61,9 +61,13 @@ function isCrossSiteForgery(request: NextRequest, env: { ALLOWED_ORIGINS?: unkno
 }
 
 function buildSecurityHeaders(nonce: string) {
+  // 'unsafe-eval' is only needed for Next.js dev-mode debugging features
+  // (eval() is used to reconstruct call stacks from a different environment);
+  // production builds never rely on it, so it's left out there.
+  const devEval = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
   const csp = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'unsafe-inline' https:`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'unsafe-inline'${devEval} https:`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://hamzaone.pages.dev https://images.unsplash.com",
     "font-src 'self' data:",

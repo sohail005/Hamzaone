@@ -170,6 +170,7 @@ export function RazorpayModal({
         prefill: { name: customer.name, email: customer.email, contact: customer.phone },
         theme: { color: "#F97316" },
         handler: async (payment) => {
+          setProcessing(true);
           try {
             const verificationResponse = await fetch("/api/payments/verify-payment", {
               method: "POST",
@@ -235,9 +236,9 @@ export function RazorpayModal({
         {error && <p role="alert" className="mt-4 rounded-input bg-error-tint p-3 text-sm text-error-tint-text">{error}</p>}
         <div className="mt-6 flex flex-col gap-2">
           <Button loading={processing} disabled={processing} onClick={startPayment}>
-            {processing ? "Connecting to Razorpay…" : "Continue to Razorpay"}
+            {processing ? "Confirming your payment…" : "Continue to Razorpay"}
           </Button>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button variant="ghost" onClick={onClose} disabled={processing}>Cancel</Button>
         </div>
       </div>
     </div>
