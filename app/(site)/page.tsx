@@ -194,7 +194,7 @@ export default async function HomePage() {
         <div className="mx-auto grid w-full grid-cols-2 gap-8 px-4 py-16 sm:px-6 sm:grid-cols-4" style={{ maxWidth: 1280 }}>
           {valueProps.map((v: { n: string; t: string; d: string }) => (
             <div key={v.n} className="flex flex-col gap-2">
-              <span className="flex h-10 w-10 items-center justify-center rounded-chip font-display text-base font-bold text-[#8A4A0A]" style={{ backgroundColor: "#FDEBD8" }}>
+              <span className="flex h-10 w-10 items-center justify-center rounded-chip bg-mto-chip-bg font-display text-base font-bold text-accent-text">
                 {v.n}
               </span>
               <strong className="font-display text-lg">{v.t}</strong>

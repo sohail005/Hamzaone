@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { getKV, getWorkerEnv } from "@/lib/server/kv";
 import { getStoreSettings, updateStoreSettings, type StoreSettings } from "@/lib/server/store-settings-store";
 import { requireAdmin } from "@/lib/server/require-admin";
+import { isValidColor } from "@/lib/color";
 
 export async function GET() {
   // Public: the storefront (cart/checkout shipping rates, site theming) reads
@@ -43,7 +44,12 @@ export async function PATCH(request: Request) {
   const patch: Partial<StoreSettings> = {};
   if (typeof body.storeName === "string") patch.storeName = body.storeName;
   if (typeof body.supportEmail === "string") patch.supportEmail = body.supportEmail;
-  if (typeof body.accentColor === "string") patch.accentColor = body.accentColor;
+  // Accepts #RRGGBB or rgb()/rgba() — anything else is silently dropped
+  // rather than stored as a value app/layout.tsx's getAccentVars() can't
+  // parse (which would just make the brand color silently stop applying).
+  if (typeof body.accentColor === "string" && (body.accentColor === "" || isValidColor(body.accentColor))) {
+    patch.accentColor = body.accentColor;
+  }
   if (typeof body.freeShippingThreshold === "number") patch.freeShippingThreshold = body.freeShippingThreshold;
 
   try {

@@ -8,6 +8,7 @@ import { Button } from "@/components/Button";
 import { api } from "@/lib/api";
 import { cx } from "@/lib/format";
 import { FALLBACK_SHIPPING } from "@/lib/checkout-pricing";
+import { isValidColor, parseColor, toHexString } from "@/lib/color";
 
 const SECTIONS = [
   { key: "store", label: "Store details" },
@@ -31,8 +32,6 @@ type AdminSummary = { id: string; name: string; email: string; createdAt: string
 const EMPTY_SETTINGS: StoreSettings = { storeName: "", supportEmail: "", accentColor: "", freeShippingThreshold: "" };
 const EMPTY_NEW_ADMIN = { name: "", email: "", password: "" };
 
-const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
-
 // `Number("")` is 0, not NaN — without this, leaving a shipping field blank
 // and saving silently zeroed it out instead of leaving the existing value
 // alone. A free-shipping threshold of 0 means "every order ships free"
@@ -44,7 +43,7 @@ function parseOptionalNumber(value: string): number | undefined {
   const n = Number(trimmed);
   return Number.isFinite(n) ? n : undefined;
 }
-const ACCENT_HINT = "6-digit hex code, e.g. #2563EB";
+const ACCENT_HINT = "6-digit hex (#2563EB) or rgba (rgba(37, 99, 235, 1))";
 
 function SettingsContent() {
   const router = useRouter();
@@ -82,7 +81,7 @@ function SettingsContent() {
 
   const current = SECTIONS.find((s) => s.key === section) ?? SECTIONS[0];
   const locked = !!current.restricted && role === "Staff";
-  const accentValid = form.accentColor === "" || HEX_COLOR.test(form.accentColor);
+  const accentValid = form.accentColor === "" || isValidColor(form.accentColor);
 
   useEffect(() => {
     if (section !== "account" || locked || adminsLoaded) return;
@@ -158,7 +157,7 @@ function SettingsContent() {
             <button
               key={r}
               onClick={() => setRole(r)}
-              className={cx("rounded-full px-3 py-1.5 text-sm font-medium", role === r ? "bg-dark text-white" : "text-text-muted")}
+              className={cx("rounded-full px-3 py-1.5 text-sm font-medium", role === r ? "bg-accent text-accent-contrast" : "text-text-muted")}
             >
               {r}
             </button>
@@ -254,14 +253,31 @@ function SettingsContent() {
                       value={form.accentColor}
                       onChange={(e) => setForm({ ...form, accentColor: e.target.value })}
                       hint={!form.accentColor || accentValid ? ACCENT_HINT : undefined}
-                      error={form.accentColor && !accentValid ? `Not a valid hex colour — use the format ${ACCENT_HINT}` : undefined}
+                      error={form.accentColor && !accentValid ? `Not a valid colour — use ${ACCENT_HINT}` : undefined}
                     />
                   </div>
+                  {/* Native colour pickers only understand solid #RRGGBB (no alpha) —
+                      this seeds from the current value when possible and always writes a
+                      plain hex string back, so it's a shortcut for the common case, not a
+                      replacement for typing an rgba() value by hand. The input is rendered
+                      2x oversized and clipped by the parent's overflow-hidden, since Chrome/
+                      Edge draw unremovable chrome/padding around <input type="color">
+                      otherwise — this is the standard trick to get a clean square swatch. */}
                   <div
-                    aria-hidden
-                    className="mt-[30px] h-12 w-12 shrink-0 rounded-[12px] border border-border-input"
-                    style={{ backgroundColor: accentValid ? form.accentColor : "transparent" }}
-                  />
+                    className="mt-[30px] h-12 w-12 shrink-0 overflow-hidden rounded-[12px] border border-border-input"
+                    title="Pick a colour"
+                  >
+                    <input
+                      type="color"
+                      aria-label="Pick an accent colour"
+                      value={(() => {
+                        const parsed = parseColor(form.accentColor);
+                        return parsed ? toHexString(parsed) : "#F97316";
+                      })()}
+                      onChange={(e) => setForm({ ...form, accentColor: e.target.value })}
+                      className="h-[200%] w-[200%] -translate-x-1/4 -translate-y-1/4 cursor-pointer border-0 p-0"
+                    />
+                  </div>
                 </div>
               )}
               {section === "shipping" && (

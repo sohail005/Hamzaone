@@ -3,41 +3,8 @@ import { Manrope, Inter } from "next/font/google";
 import { headers } from "next/headers";
 import { getKV, getWorkerEnv } from "@/lib/server/kv";
 import { getStoreSettings } from "@/lib/server/store-settings-store";
+import { parseColor, shade, tint, contrastColor, toRgbaString } from "@/lib/color";
 import "./globals.css";
-
-const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
-
-function shade(hex: string, percent: number) {
-  const num = parseInt(hex.slice(1), 16);
-  const clamp = (v: number) => Math.max(0, Math.min(255, v));
-  const r = clamp(((num >> 16) & 0xff) * (1 + percent));
-  const g = clamp(((num >> 8) & 0xff) * (1 + percent));
-  const b = clamp((num & 0xff) * (1 + percent));
-  return `#${[r, g, b].map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
-}
-
-function contrastColor(hex: string) {
-  const num = parseInt(hex.slice(1), 16);
-  const r = (num >> 16) & 0xff;
-  const g = (num >> 8) & 0xff;
-  const b = num & 0xff;
-  const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-  return brightness < 128 ? "#FFFFFF" : "#111318";
-}
-
-// Blends toward white by `percent` (0 = original color, 1 = white) — used for
-// the pale "selected chip" background so it tracks whatever accent color is
-// set, instead of a fixed light-orange that stops matching once the brand
-// color changes. 0.85 reproduces close to the old static #FDEBD8 fallback
-// for the default orange, and reads as a soft tint for other hues too.
-function tint(hex: string, percent: number) {
-  const num = parseInt(hex.slice(1), 16);
-  const r = (num >> 16) & 0xff;
-  const g = (num >> 8) & 0xff;
-  const b = num & 0xff;
-  const mix = (c: number) => Math.round(c + (255 - c) * percent);
-  return `#${[mix(r), mix(g), mix(b)].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
-}
 
 async function getAccentVars(): Promise<React.CSSProperties | undefined> {
   try {
@@ -45,13 +12,15 @@ async function getAccentVars(): Promise<React.CSSProperties | undefined> {
     const kv = getKV(env, "DATA_KV");
     if (!kv) return undefined;
     const { accentColor } = await getStoreSettings(kv);
-    if (!accentColor || !HEX_COLOR.test(accentColor)) return undefined;
+    if (!accentColor) return undefined;
+    const color = parseColor(accentColor);
+    if (!color) return undefined;
     return {
-      "--accent": accentColor,
-      "--accent-hover": shade(accentColor, -0.15),
-      "--accent-text": shade(accentColor, -0.4),
-      "--accent-contrast": contrastColor(accentColor),
-      "--mto-chip-bg": tint(accentColor, 0.85),
+      "--accent": toRgbaString(color),
+      "--accent-hover": toRgbaString(shade(color, -0.15)),
+      "--accent-text": toRgbaString(shade(color, -0.4)),
+      "--accent-contrast": contrastColor(color),
+      "--mto-chip-bg": toRgbaString(tint(color, 0.85)),
     } as React.CSSProperties;
   } catch {
     return undefined;

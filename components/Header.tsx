@@ -151,7 +151,7 @@ export function Header() {
               placeholder="Search vases, stands, nameplates"
               className="min-w-0 flex-1 border-0 bg-transparent text-[15px] outline-none focus-visible:outline-none"
             />
-            <button type="submit" className="rounded-full bg-dark px-3.5 py-2 text-xs font-semibold text-white">
+            <button type="submit" className="rounded-full bg-accent px-3.5 py-2 text-xs font-semibold text-accent-contrast hover:bg-accent-hover">
               Search
             </button>
           </form>
