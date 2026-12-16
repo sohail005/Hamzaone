@@ -25,6 +25,20 @@ function contrastColor(hex: string) {
   return brightness < 128 ? "#FFFFFF" : "#111318";
 }
 
+// Blends toward white by `percent` (0 = original color, 1 = white) — used for
+// the pale "selected chip" background so it tracks whatever accent color is
+// set, instead of a fixed light-orange that stops matching once the brand
+// color changes. 0.85 reproduces close to the old static #FDEBD8 fallback
+// for the default orange, and reads as a soft tint for other hues too.
+function tint(hex: string, percent: number) {
+  const num = parseInt(hex.slice(1), 16);
+  const r = (num >> 16) & 0xff;
+  const g = (num >> 8) & 0xff;
+  const b = num & 0xff;
+  const mix = (c: number) => Math.round(c + (255 - c) * percent);
+  return `#${[mix(r), mix(g), mix(b)].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+}
+
 async function getAccentVars(): Promise<React.CSSProperties | undefined> {
   try {
     const env = await getWorkerEnv();
@@ -37,6 +51,7 @@ async function getAccentVars(): Promise<React.CSSProperties | undefined> {
       "--accent-hover": shade(accentColor, -0.15),
       "--accent-text": shade(accentColor, -0.4),
       "--accent-contrast": contrastColor(accentColor),
+      "--mto-chip-bg": tint(accentColor, 0.85),
     } as React.CSSProperties;
   } catch {
     return undefined;
