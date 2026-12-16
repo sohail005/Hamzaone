@@ -8,6 +8,45 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+// Cloudflare KV has no compare-and-swap, so every "read, compute, write back"
+// spot is a lost-update race between concurrent requests (two orders paying
+// for the last unit of stock, two webhook deliveries for the same order,
+// etc). This lock key narrows that window from "the whole read-modify-write
+// cycle, including any external API calls in between" down to a single
+// get+put pair, by serializing callers that share a lock key: whoever's `get`
+// sees no lock first proceeds, everyone else polls until it clears. It is
+// still not a true mutex (KV is only read-after-write consistent within the
+// same colo, and two `get`s can in principle land before either `put` does),
+// so treat it as "closes the race in practice," not "impossible even in a
+// worst-case global propagation race."
+export async function withKVLock<T>(
+  kv: KVStore,
+  lockKey: string,
+  fn: () => Promise<T>,
+  options?: { ttlSeconds?: number; maxWaitMs?: number; pollMs?: number },
+): Promise<T> {
+  const ttlSeconds = options?.ttlSeconds ?? 30;
+  const maxWaitMs = options?.maxWaitMs ?? 10000;
+  const pollMs = options?.pollMs ?? 150;
+  const deadline = Date.now() + maxWaitMs;
+
+  for (;;) {
+    const existing = await kv.get(lockKey, { type: "json" });
+    if (!existing) {
+      await kv.put(lockKey, JSON.stringify({ lockedAt: new Date().toISOString() }), { expirationTtl: ttlSeconds });
+      try {
+        return await fn();
+      } finally {
+        await kv.delete(lockKey);
+      }
+    }
+    if (Date.now() >= deadline) {
+      throw new Error(`Timed out waiting for a lock held by another request: ${lockKey}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, pollMs));
+  }
+}
+
 function isKVStore(value: unknown): value is KVStore {
   return (
     isRecord(value) &&

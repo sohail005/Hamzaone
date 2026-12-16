@@ -17,6 +17,19 @@ const GLOBAL_API_RATE_LIMIT = 180;
 // browser-style Origin header.
 const CROSS_ORIGIN_EXEMPT_PATHS = ["/api/payments/webhook"];
 
+// These /api/admin/* routes' GET handlers are deliberately public (no
+// requireAdmin call — see each route's own comment) because the storefront
+// itself needs them unauthenticated: store-settings for cart/checkout
+// shipping rates and theming, home-settings for the homepage, and
+// custom-creation-categories for the public custom-creations form. Without
+// this list, every anonymous (logged-out) request to them hit the blanket
+// "no session -> 401" rule below before ever reaching the route handler,
+// silently breaking shipping-rate lookups etc. for logged-out shoppers while
+// working fine for anyone with a session cookie — the inconsistency this was
+// built to flag. Only GET is exempted; PATCH/POST on these same paths still
+// require a session and are further gated by requireAdmin in the handler.
+const PUBLIC_ADMIN_GET_PATHS = ["/api/admin/store-settings", "/api/admin/home-settings", "/api/admin/custom-creation-categories"];
+
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 async function isGloballyRateLimited(request: NextRequest, env: Awaited<ReturnType<typeof getWorkerEnv>>) {
@@ -141,6 +154,9 @@ export async function proxy(request: NextRequest) {
   if (hasSession) return withSecurityHeaders(NextResponse.next(nextInit), nonce);
 
   if (pathname.startsWith("/api/admin")) {
+    if (request.method === "GET" && PUBLIC_ADMIN_GET_PATHS.includes(pathname)) {
+      return withSecurityHeaders(NextResponse.next(nextInit), nonce);
+    }
     return withSecurityHeaders(NextResponse.json({ error: "Unauthorized." }, { status: 401 }), nonce);
   }
 

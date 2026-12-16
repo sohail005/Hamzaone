@@ -1,6 +1,7 @@
 import { getAuthKV, getUserFromRequestCookie } from "@/lib/server/auth";
 import { getKV, getWorkerEnv } from "@/lib/server/kv";
 import { ORDER_STATUSES, readStoredOrder, updateStoredOrder } from "@/lib/server/orders-store";
+import { sendOrderCanceledEmail } from "@/lib/server/email-templates/orders";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -73,6 +74,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     };
 
     await updateStoredOrder(ordersKv, updated);
+
+    if (updated.status === "canceled" && order.status !== "canceled") {
+      sendOrderCanceledEmail(env, {
+        email: updated.customer.email,
+        customerName: updated.customer.name,
+        orderId: updated.id,
+      }).catch((error) => console.error("Could not send the order-canceled email.", error));
+    }
+
     return Response.json({ order: updated }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("PATCH /api/orders/[id]", error);

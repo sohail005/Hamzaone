@@ -1,4 +1,12 @@
-import type { KVStore } from "./kv";
+import { withKVLock, type KVStore } from "./kv";
+
+// Coupons and inventory are each stored as a single JSON list under one KV
+// key, so any two writers (admin edit + order fulfillment, or two orders
+// paying concurrently) are racing on the same key — the lock has to cover
+// the whole resource, not a sub-item, since every write replaces the list.
+function resourceLockKey(resource: "coupons" | "inventory") {
+  return `admin-resource-lock:${resource}`;
+}
 
 const ADMIN_RESOURCES = ["customers", "coupons", "payments", "production", "inventory", "newsletter"] as const;
 
@@ -65,13 +73,15 @@ export async function createCoupon(
   kv: KVStore,
   input: { code: string; type: "flat" | "percent"; value: number; minOrder: number; expires?: string; maxUses?: number },
 ): Promise<StoredCoupon[]> {
-  const coupons = await listCoupons(kv);
-  const code = input.code.trim().toUpperCase();
-  if (!code) throw new Error("A coupon code is required.");
-  if (coupons.some((c) => c.code === code)) throw new Error("A coupon with this code already exists.");
-  const next: StoredCoupon[] = [...coupons, { ...input, code, enabled: true, usedCount: 0 }];
-  await kv.put(resourceKey("coupons"), JSON.stringify(next));
-  return next;
+  return withKVLock(kv, resourceLockKey("coupons"), async () => {
+    const coupons = await listCoupons(kv);
+    const code = input.code.trim().toUpperCase();
+    if (!code) throw new Error("A coupon code is required.");
+    if (coupons.some((c) => c.code === code)) throw new Error("A coupon with this code already exists.");
+    const next: StoredCoupon[] = [...coupons, { ...input, code, enabled: true, usedCount: 0 }];
+    await kv.put(resourceKey("coupons"), JSON.stringify(next));
+    return next;
+  });
 }
 
 export async function updateCoupon(
@@ -79,12 +89,14 @@ export async function updateCoupon(
   code: string,
   patch: Partial<Omit<StoredCoupon, "code">>,
 ): Promise<StoredCoupon[]> {
-  const coupons = await listCoupons(kv);
-  const normalizedCode = code.trim().toUpperCase();
-  if (!coupons.some((c) => c.code === normalizedCode)) throw new Error("Coupon not found.");
-  const next = coupons.map((c) => (c.code === normalizedCode ? { ...c, ...patch } : c));
-  await kv.put(resourceKey("coupons"), JSON.stringify(next));
-  return next;
+  return withKVLock(kv, resourceLockKey("coupons"), async () => {
+    const coupons = await listCoupons(kv);
+    const normalizedCode = code.trim().toUpperCase();
+    if (!coupons.some((c) => c.code === normalizedCode)) throw new Error("Coupon not found.");
+    const next = coupons.map((c) => (c.code === normalizedCode ? { ...c, ...patch } : c));
+    await kv.put(resourceKey("coupons"), JSON.stringify(next));
+    return next;
+  });
 }
 
 export async function findValidCoupon(
@@ -113,11 +125,13 @@ export async function findValidCoupon(
 // Called once a coupon's order is actually paid (never at order-creation time,
 // since a pending/abandoned order must not permanently consume a limited-use code).
 export async function incrementCouponUsage(kv: KVStore, codeInput: string): Promise<void> {
-  const code = codeInput.trim().toUpperCase();
-  const coupons = await listCoupons(kv);
-  if (!coupons.some((c) => c.code === code)) return;
-  const next = coupons.map((c) => (c.code === code ? { ...c, usedCount: c.usedCount + 1 } : c));
-  await kv.put(resourceKey("coupons"), JSON.stringify(next));
+  await withKVLock(kv, resourceLockKey("coupons"), async () => {
+    const code = codeInput.trim().toUpperCase();
+    const coupons = await listCoupons(kv);
+    if (!coupons.some((c) => c.code === code)) return;
+    const next = coupons.map((c) => (c.code === code ? { ...c, usedCount: c.usedCount + 1 } : c));
+    await kv.put(resourceKey("coupons"), JSON.stringify(next));
+  });
 }
 
 export type StoredInventoryItem = { slug: string; variant: string; stock: number; reserved: number; low: boolean };
@@ -145,13 +159,15 @@ export async function adjustInventoryStock(
   variant: string,
   stock: number,
 ): Promise<StoredInventoryItem[]> {
-  const items = await listInventory(kv);
-  const item = items.find((i) => i.slug === slug && i.variant === variant);
-  if (!item) throw new Error("Inventory item not found.");
-  if (stock < item.reserved) throw new Error(`Stock cannot go below ${item.reserved} reserved units.`);
-  const next = items.map((i) => (i === item ? { ...i, stock, low: stock < 10 } : i));
-  await kv.put(resourceKey("inventory"), JSON.stringify(next));
-  return next;
+  return withKVLock(kv, resourceLockKey("inventory"), async () => {
+    const items = await listInventory(kv);
+    const item = items.find((i) => i.slug === slug && i.variant === variant);
+    if (!item) throw new Error("Inventory item not found.");
+    if (stock < item.reserved) throw new Error(`Stock cannot go below ${item.reserved} reserved units.`);
+    const next = items.map((i) => (i === item ? { ...i, stock, low: stock < 10 } : i));
+    await kv.put(resourceKey("inventory"), JSON.stringify(next));
+    return next;
+  });
 }
 
 export function inventoryVariantKey(color: string, size: string) {
@@ -166,19 +182,21 @@ export async function recordOrderInventoryUsage(
   lines: Array<{ slug: string; color: string; size: string; qty: number }>,
 ): Promise<void> {
   if (lines.length === 0) return;
-  const items = await listInventory(kv);
-  const next = [...items];
-  for (const line of lines) {
-    const variant = inventoryVariantKey(line.color, line.size);
-    const idx = next.findIndex((i) => i.slug === line.slug && i.variant === variant);
-    if (idx === -1) {
-      next.push({ slug: line.slug, variant, stock: -line.qty, reserved: 0, low: true });
-    } else {
-      const stock = next[idx].stock - line.qty;
-      next[idx] = { ...next[idx], stock, low: stock < 10 };
+  await withKVLock(kv, resourceLockKey("inventory"), async () => {
+    const items = await listInventory(kv);
+    const next = [...items];
+    for (const line of lines) {
+      const variant = inventoryVariantKey(line.color, line.size);
+      const idx = next.findIndex((i) => i.slug === line.slug && i.variant === variant);
+      if (idx === -1) {
+        next.push({ slug: line.slug, variant, stock: -line.qty, reserved: 0, low: true });
+      } else {
+        const stock = next[idx].stock - line.qty;
+        next[idx] = { ...next[idx], stock, low: stock < 10 };
+      }
     }
-  }
-  await kv.put(resourceKey("inventory"), JSON.stringify(next));
+    await kv.put(resourceKey("inventory"), JSON.stringify(next));
+  });
 }
 
 export type StoredProductionCard = { id: string; label: string; stage: string; priority: string };

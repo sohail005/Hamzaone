@@ -141,6 +141,9 @@ export const api = {
     recheckPayment: async (id: string) => {
       return apiFetch(`/api/admin/orders/${encodeURIComponent(id)}/recheck-payment`, { method: "POST" });
     },
+    bookShipment: async (id: string) => {
+      return apiFetch(`/api/admin/orders/${encodeURIComponent(id)}/book-shipment`, { method: "POST" });
+    },
   },
   admin: {
     list: async (resource?: string) => {

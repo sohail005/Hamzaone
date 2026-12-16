@@ -51,6 +51,25 @@ export async function sendOrderConfirmedEmail(
   });
 }
 
+export async function sendOrderCanceledEmail(
+  env: CloudflareEnv & EmailEnv,
+  params: { email: string; customerName: string; orderId: string },
+) {
+  const orderUrl = `${siteUrl()}/track-order?id=${encodeURIComponent(params.orderId)}`;
+  const html = baseTemplate(
+    "Your order has been canceled",
+    `<p>Hi ${params.customerName},</p><p>Order <strong>${params.orderId}</strong> has been canceled. If you were charged for this order, a refund will be processed to your original payment method.</p><p>If you have any questions, please get in touch with us.</p>`,
+    orderUrl,
+    "View order",
+  );
+  await sendEmail(env, {
+    to: params.email,
+    subject: `Order canceled — ${params.orderId}`,
+    html,
+    text: `Order ${params.orderId} has been canceled. If you were charged, a refund will be processed to your original payment method. View at ${orderUrl}.`,
+  });
+}
+
 export async function notifyAdminNewOrder(
   env: CloudflareEnv & EmailEnv,
   params: { orderId: string; customerName: string; total: number },

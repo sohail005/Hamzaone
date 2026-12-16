@@ -74,6 +74,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
             initialStatus={order.status}
             initialTrackingNumber={order.trackingNumber}
             initialCarrier={order.carrier}
+            paymentStatus={order.paymentStatus}
           />
         </div>
       </div>

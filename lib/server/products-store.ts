@@ -1,5 +1,5 @@
 import { products as seedProducts, type Product } from "@/data/products";
-import { type KVStore, slugify } from "./kv";
+import { type KVStore, slugify, withKVLock } from "./kv";
 
 const INDEX_KEY = "products:index";
 
@@ -60,12 +60,17 @@ export async function updateProduct(kv: KVStore, slug: string, patch: Partial<Om
 }
 
 // Called once per paid order line. Only products with tracked stock are
-// touched; untracked products (stock === undefined) are left alone.
+// touched; untracked products (stock === undefined) are left alone. Locked
+// per-slug so two orders confirming concurrently for the same product can't
+// both read the same starting stock and clobber each other's decrement
+// (an oversell that would otherwise still show both orders as confirmed).
 export async function decrementStock(kv: KVStore, slug: string, qty: number): Promise<void> {
-  const existing = await getProductBySlug(kv, slug);
-  if (!existing || existing.stock === undefined) return;
-  const updated: Product = { ...existing, stock: Math.max(0, existing.stock - qty) };
-  await kv.put(productKey(slug), JSON.stringify(updated));
+  await withKVLock(kv, `product-lock:${slug}`, async () => {
+    const existing = await getProductBySlug(kv, slug);
+    if (!existing || existing.stock === undefined) return;
+    const updated: Product = { ...existing, stock: Math.max(0, existing.stock - qty) };
+    await kv.put(productKey(slug), JSON.stringify(updated));
+  });
 }
 
 export async function deleteProduct(kv: KVStore, slug: string): Promise<boolean> {

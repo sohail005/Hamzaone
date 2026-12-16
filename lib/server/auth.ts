@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { type CloudflareEnv, getKV, getWorkerEnv, isRecord, type KVStore } from "./kv";
+import { type CloudflareEnv, getKV, getWorkerEnv, isRecord, type KVStore, withKVLock } from "./kv";
 
 export type AuthUser = {
   id: string;
@@ -194,11 +194,35 @@ export async function deleteResetToken(kv: KVStore, token: string) {
 
 export async function checkRateLimit(kv: KVStore, bucket: string, max: number) {
   const key = `ratelimit:${bucket}`;
-  const value = await kv.get(key, { type: "json" });
-  const count = isRecord(value) && typeof value.count === "number" ? value.count : 0;
-  if (count >= max) return false;
-  await kv.put(key, JSON.stringify({ count: count + 1 }), { expirationTtl: RATE_LIMIT_WINDOW_SECONDS });
-  return true;
+  // get+put here isn't atomic, so a burst of concurrent requests from the
+  // same bucket could all read the same pre-increment count and all pass
+  // before any of them writes the increment back — the lock serializes
+  // same-bucket requests so the count is read and written as one step.
+  // Kept short (no polling backoff beyond a quick handful of tries) since
+  // this runs on every single API request and must stay fast for the common
+  // case of one request per bucket at a time.
+  try {
+    return await withKVLock(
+      kv,
+      `ratelimit-lock:${bucket}`,
+      async () => {
+        const value = await kv.get(key, { type: "json" });
+        const count = isRecord(value) && typeof value.count === "number" ? value.count : 0;
+        if (count >= max) return false;
+        await kv.put(key, JSON.stringify({ count: count + 1 }), { expirationTtl: RATE_LIMIT_WINDOW_SECONDS });
+        return true;
+      },
+      { ttlSeconds: 5, maxWaitMs: 2000, pollMs: 50 },
+    );
+  } catch (error) {
+    // Only reachable under an extreme same-bucket burst that outlasts the
+    // 2s wait — most call sites don't wrap checkRateLimit in try/catch, so
+    // failing open here (vs. letting the lock timeout become an uncaught
+    // 500) matches the fail-open policy proxy.ts already uses when the rate
+    // limiter itself is unavailable.
+    console.error("Rate limit lock timed out.", bucket, error);
+    return true;
+  }
 }
 
 const DEFAULT_ALLOWED_ORIGINS = ["http://localhost:3000", "http://localhost:8788"];

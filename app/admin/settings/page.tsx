@@ -33,6 +33,18 @@ const EMPTY_SETTINGS: StoreSettings = { storeName: "", supportEmail: "", accentC
 const EMPTY_NEW_ADMIN = { name: "", email: "", password: "" };
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+// `Number("")` is 0, not NaN — without this, leaving a shipping field blank
+// and saving silently zeroed it out instead of leaving the existing value
+// alone. A free-shipping threshold of 0 means "every order ships free"
+// (subtotal >= 0 is always true), which is how an unset threshold field
+// quietly made all standard-shipping orders free sitewide.
+function parseOptionalNumber(value: string): number | undefined {
+  const trimmed = value.trim();
+  if (trimmed === "") return undefined;
+  const n = Number(trimmed);
+  return Number.isFinite(n) ? n : undefined;
+}
 const ACCENT_HINT = "6-digit hex code, e.g. #2563EB";
 
 function SettingsContent() {
@@ -119,9 +131,15 @@ function SettingsContent() {
           ? { accentColor: form.accentColor }
           : section === "shipping"
           ? {
-              standardShipping: Number(form.standardShipping) || 0,
-              expressShipping: Number(form.expressShipping) || 0,
-              freeShippingThreshold: Number(form.freeShippingThreshold) || 0,
+              ...(parseOptionalNumber(form.standardShipping) !== undefined
+                ? { standardShipping: parseOptionalNumber(form.standardShipping) }
+                : {}),
+              ...(parseOptionalNumber(form.expressShipping) !== undefined
+                ? { expressShipping: parseOptionalNumber(form.expressShipping) }
+                : {}),
+              ...(parseOptionalNumber(form.freeShippingThreshold) !== undefined
+                ? { freeShippingThreshold: parseOptionalNumber(form.freeShippingThreshold) }
+                : {}),
             }
           : null;
       if (patch) {
