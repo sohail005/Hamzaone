@@ -1,7 +1,7 @@
 import { calculateCheckoutPricing, type ShippingMethod } from "@/lib/checkout-pricing";
 import { getKV, getWorkerEnv, isRecord } from "@/lib/server/kv";
 import { getRazorpayCredentials, jsonError, readJson } from "@/lib/server/payments";
-import { createStoredOrder, type StoredOrder, type StoredOrderItem } from "@/lib/server/orders-store";
+import { createCheckoutIntent, type StoredOrder, type StoredOrderItem } from "@/lib/server/orders-store";
 import { getProductBySlug } from "@/lib/server/products-store";
 import { findValidCoupon } from "@/lib/server/admin-store";
 import { cartChargeableWeightKg, type ShippableLine } from "@/lib/shipping";
@@ -224,11 +224,10 @@ export async function POST(request: Request) {
     console.error("Skyfleet shipping quote failed; falling back to flat-rate shipping.", error);
   }
 
-  const { standardShipping, expressShipping, freeShippingThreshold } = await getStoreSettings(dataKV);
-  const fallbackRates =
-    standardShipping != null && expressShipping != null
-      ? { standard: standardShipping, express: expressShipping }
-      : undefined;
+  // No admin-editable flat rate anymore — fallbackRates is omitted so
+  // calculateCheckoutPricing uses its own fixed FALLBACK_SHIPPING constant
+  // when Skyfleet can't quote a route.
+  const { freeShippingThreshold } = await getStoreSettings(dataKV);
 
   const pricing = calculateCheckoutPricing(
     subtotal,
@@ -236,7 +235,7 @@ export async function POST(request: Request) {
     discount,
     appliedCouponCode,
     realShippingCost,
-    fallbackRates,
+    undefined,
     freeShippingThreshold,
   );
 
@@ -279,8 +278,15 @@ export async function POST(request: Request) {
     return jsonError("Razorpay could not create the payment order.", 502);
   }
 
+  // Not a real order yet — just a checkout intent (lib/server/orders-store.ts)
+  // holding everything needed to build the real StoredOrder once Razorpay
+  // reports an actual outcome. Most "Continue to Razorpay" clicks never
+  // result in a completed payment (closed tab, changed mind, retried after a
+  // decline); creating a real, listed order here would leave every one of
+  // those abandoned attempts behind as a permanent "Awaiting Payment" ghost
+  // in the customer's order history.
   const now = new Date().toISOString();
-  const order: StoredOrder = {
+  const intent: StoredOrder = {
     id: internalOrderId,
     razorpayOrderId: result.id,
     customer,
@@ -299,9 +305,9 @@ export async function POST(request: Request) {
   };
 
   try {
-    await createStoredOrder(ordersKV, order);
+    await createCheckoutIntent(ordersKV, intent);
   } catch (error) {
-    console.error("Could not persist the pending order.", error);
+    console.error("Could not persist the checkout intent.", error);
     return jsonError("The payment order was created but could not be saved. Please contact support before retrying.", 503);
   }
 

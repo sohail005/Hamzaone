@@ -6,6 +6,7 @@ import { useState } from "react";
 import {
   LayoutDashboard, Package, FolderTree, ShoppingBag, Factory, FileText,
   Users, Boxes, Ticket, CreditCard, BarChart3, Settings, ChevronsLeft, ChevronsRight, ExternalLink, Star, LogOut, Mail,
+  Hourglass,
 } from "lucide-react";
 import { cx } from "@/lib/format";
 
@@ -14,6 +15,7 @@ const ITEMS = [
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/categories", label: "Categories", icon: FolderTree },
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
+  { href: "/admin/checkout-intents", label: "Checkout Attempts", icon: Hourglass },
   { href: "/admin/production", label: "Production Queue", icon: Factory },
   { href: "/admin/custom-creations", label: "Custom Creations", icon: FileText },
   { href: "/admin/customers", label: "Customers", icon: Users },

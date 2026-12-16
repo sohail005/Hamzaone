@@ -145,6 +145,14 @@ export const api = {
       return apiFetch(`/api/admin/orders/${encodeURIComponent(id)}/book-shipment`, { method: "POST" });
     },
   },
+  checkoutIntents: {
+    list: async () => {
+      return apiFetch("/api/admin/checkout-intents");
+    },
+    resolve: async (id: string) => {
+      return apiFetch(`/api/admin/checkout-intents/${encodeURIComponent(id)}/resolve`, { method: "POST" });
+    },
+  },
   admin: {
     list: async (resource?: string) => {
       const sp = new URLSearchParams();
@@ -188,10 +196,10 @@ export const api = {
     },
   },
   storeSettings: {
-    get: async (): Promise<{ settings: { storeName?: string; supportEmail?: string; accentColor?: string; standardShipping?: number; expressShipping?: number; freeShippingThreshold?: number } }> => {
+    get: async (): Promise<{ settings: { storeName?: string; supportEmail?: string; accentColor?: string; freeShippingThreshold?: number } }> => {
       return apiFetch("/api/admin/store-settings");
     },
-    update: async (patch: Partial<{ storeName: string; supportEmail: string; accentColor: string; standardShipping: number; expressShipping: number; freeShippingThreshold: number }>) => {
+    update: async (patch: Partial<{ storeName: string; supportEmail: string; accentColor: string; freeShippingThreshold: number }>) => {
       return apiFetch("/api/admin/store-settings", { method: "PATCH", body: JSON.stringify(patch) });
     },
   },

@@ -7,6 +7,7 @@ import { Field } from "@/components/Input";
 import { Button } from "@/components/Button";
 import { api } from "@/lib/api";
 import { cx } from "@/lib/format";
+import { FALLBACK_SHIPPING } from "@/lib/checkout-pricing";
 
 const SECTIONS = [
   { key: "store", label: "Store details" },
@@ -22,14 +23,12 @@ type StoreSettings = {
   storeName: string;
   supportEmail: string;
   accentColor: string;
-  standardShipping: string;
-  expressShipping: string;
   freeShippingThreshold: string;
 };
 
 type AdminSummary = { id: string; name: string; email: string; createdAt: string };
 
-const EMPTY_SETTINGS: StoreSettings = { storeName: "", supportEmail: "", accentColor: "", standardShipping: "", expressShipping: "", freeShippingThreshold: "" };
+const EMPTY_SETTINGS: StoreSettings = { storeName: "", supportEmail: "", accentColor: "", freeShippingThreshold: "" };
 const EMPTY_NEW_ADMIN = { name: "", email: "", password: "" };
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
@@ -74,8 +73,6 @@ function SettingsContent() {
           storeName: settings.storeName ?? "",
           supportEmail: settings.supportEmail ?? "",
           accentColor: settings.accentColor ?? "",
-          standardShipping: settings.standardShipping != null ? String(settings.standardShipping) : "",
-          expressShipping: settings.expressShipping != null ? String(settings.expressShipping) : "",
           freeShippingThreshold: settings.freeShippingThreshold != null ? String(settings.freeShippingThreshold) : "",
         });
       })
@@ -131,12 +128,6 @@ function SettingsContent() {
           ? { accentColor: form.accentColor }
           : section === "shipping"
           ? {
-              ...(parseOptionalNumber(form.standardShipping) !== undefined
-                ? { standardShipping: parseOptionalNumber(form.standardShipping) }
-                : {}),
-              ...(parseOptionalNumber(form.expressShipping) !== undefined
-                ? { expressShipping: parseOptionalNumber(form.expressShipping) }
-                : {}),
               ...(parseOptionalNumber(form.freeShippingThreshold) !== undefined
                 ? { freeShippingThreshold: parseOptionalNumber(form.freeShippingThreshold) }
                 : {}),
@@ -275,8 +266,12 @@ function SettingsContent() {
               )}
               {section === "shipping" && (
                 <>
-                  <Field id="standard" label="Standard shipping (₹)" type="number" placeholder="0" value={form.standardShipping} onChange={(e) => setForm({ ...form, standardShipping: e.target.value })} />
-                  <Field id="express" label="Express shipping (₹)" type="number" placeholder="0" value={form.expressShipping} onChange={(e) => setForm({ ...form, expressShipping: e.target.value })} />
+                  <p className="text-sm text-text-muted">
+                    Shipping cost is quoted live from Skyfleet for the customer&apos;s actual pincode and package
+                    weight — there&apos;s no manual flat rate to set here. If Skyfleet can&apos;t quote a route (not
+                    serviceable, or temporarily unreachable), checkout falls back to a fixed ₹{FALLBACK_SHIPPING.standard}
+                    /₹{FALLBACK_SHIPPING.express} rate built into the code, not something editable from this page.
+                  </p>
                   <Field
                     id="free-shipping-threshold"
                     label="Free standard shipping above (₹)"
@@ -284,7 +279,7 @@ function SettingsContent() {
                     placeholder="1000"
                     value={form.freeShippingThreshold}
                     onChange={(e) => setForm({ ...form, freeShippingThreshold: e.target.value })}
-                    hint="Orders at or above this subtotal get free standard shipping. Express shipping is never free."
+                    hint="Orders at or above this subtotal get free standard shipping, overriding Skyfleet's real quote. Express shipping is never free."
                   />
                 </>
               )}

@@ -2,6 +2,7 @@ import { checkRateLimit, getAuthKV } from "@/lib/server/auth";
 import { getWorkerEnv, isRecord } from "@/lib/server/kv";
 import { sendEmail } from "@/lib/server/email";
 import { SUPPORT_EMAIL } from "@/data/site";
+import { escapeHtml } from "@/lib/server/html-escape";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -35,11 +36,10 @@ export async function POST(request: Request) {
   }
 
   const env = await getWorkerEnv();
-  const escapedMessage = message.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const html = `
     <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1A1C1F;">
-      <p>New contact form message from <strong>${name}</strong> (${email}):</p>
-      <p style="white-space:pre-wrap;border-left:3px solid #F97316;padding-left:12px;">${escapedMessage}</p>
+      <p>New contact form message from <strong>${escapeHtml(name)}</strong> (${escapeHtml(email)}):</p>
+      <p style="white-space:pre-wrap;border-left:3px solid #F97316;padding-left:12px;">${escapeHtml(message)}</p>
     </div>
   `;
   const text = `New contact form message from ${name} (${email}):\n\n${message}`;

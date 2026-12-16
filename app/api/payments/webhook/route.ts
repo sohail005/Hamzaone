@@ -1,6 +1,6 @@
 import { getKV, getWorkerEnv, isRecord } from "@/lib/server/kv";
 import { jsonError } from "@/lib/server/payments";
-import { createStoredOrder, readOrderByRazorpayId, updateStoredOrder, type StoredOrder } from "@/lib/server/orders-store";
+import { createStoredOrder, readOrderByRazorpayId, resolveStoredOrderForPayment, updateStoredOrder, type StoredOrder } from "@/lib/server/orders-store";
 import { getD1 } from "@/lib/server/d1";
 import { getRequestByRazorpayOrderId, linkOrder, listImages, markPaid } from "@/lib/server/custom-creations-store";
 import { notifyAdminPaymentReceived, sendPaymentConfirmedEmail } from "@/lib/server/email-templates/custom-creations";
@@ -86,8 +86,15 @@ export async function POST(request: Request) {
 
   if (payload.event === "payment.failed") {
     if (paymentEntity.status !== "failed") return jsonError("Invalid Razorpay payment event.", 400);
-    const order = await readOrderByRazorpayId(ordersKV, paymentEntity.order_id);
-    if (!order) return jsonError("The payment does not match a saved store order.", 404);
+    // A declined card inside the Razorpay widget fires this webhook directly
+    // from Razorpay's servers without the client ever calling verify-payment
+    // (checkout.on("payment.failed") only updates the UI locally) — this is
+    // often the only place a genuine failed attempt gets recorded at all.
+    // If there's no checkout intent either (already expired, or this is some
+    // unrelated/stale event), there's nothing real to record — acknowledge
+    // rather than error, since there's no order to find.
+    const order = await resolveStoredOrderForPayment(ordersKV, paymentEntity.order_id);
+    if (!order) return Response.json({ received: true });
     if (order.paymentStatus === "pending") {
       await updateStoredOrder(ordersKV, {
         ...order,
@@ -167,7 +174,12 @@ export async function POST(request: Request) {
     }
   }
 
-  const order = await readOrderByRazorpayId(ordersKV, paymentEntity.order_id);
+  // This webhook can race ahead of the client's own verify-payment call
+  // (e.g. the customer's tab closes right after paying, before verify-payment
+  // finishes) and be the first thing to ever observe this payment succeeded —
+  // resolveStoredOrderForPayment promotes the checkout intent into a real
+  // order in that case, same as verify-payment does.
+  const order = await resolveStoredOrderForPayment(ordersKV, paymentEntity.order_id);
   if (!order || order.total * 100 !== paymentEntity.amount || order.currency !== "INR") {
     return jsonError("The payment does not match a saved store order.", 404);
   }

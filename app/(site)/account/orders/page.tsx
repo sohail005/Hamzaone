@@ -19,7 +19,17 @@ export default async function AccountOrdersPage() {
   let orders: OrderRow[] = [];
   if (user && ordersKv) {
     const allOrders = await listStoredOrders(ordersKv);
-    const own = user.role === "admin" ? allOrders : allOrders.filter((o) => o.customer.email.toLowerCase() === user.email.toLowerCase());
+    // Every "Continue to Razorpay" click creates a StoredOrder up front (to get
+    // a Razorpay order_id to hand the checkout widget) before the customer has
+    // actually paid — see app/api/payments/create-order/route.ts. If they close
+    // the payment modal, retry, or just abandon checkout, that record is left
+    // behind with paymentStatus "pending" forever. Customers only care about
+    // orders they actually completed (or tried to and failed), not every
+    // create-order call a retried/abandoned checkout session generated, so
+    // those ghost "pending" records are filtered out of this customer-facing
+    // list — the admin orders list intentionally still shows everything.
+    const ownAll = user.role === "admin" ? allOrders : allOrders.filter((o) => o.customer.email.toLowerCase() === user.email.toLowerCase());
+    const own = user.role === "admin" ? ownAll : ownAll.filter((o) => o.paymentStatus !== "pending");
 
     const firstItemSlugs = Array.from(new Set(own.map((o) => o.items[0]?.productSlug).filter((s): s is string => !!s)));
     const imagesBySlug = new Map<string, string | undefined>();

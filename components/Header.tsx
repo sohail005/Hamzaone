@@ -114,7 +114,7 @@ export function Header() {
             <Menu className="h-5 w-5" />
           </button>
           <Link href="/" aria-label="HamzaOne home" className="flex items-center">
-            <Image src="/HamzaOne_Logo.webp" alt="HamzaOne" width={72} height={72} priority className="h-14 w-14 object-contain md:h-18 md:w-18" />
+            <Image src="/HamzaOne_Logo_transparent.png" alt="HamzaOne" width={72} height={72} priority className="h-14 w-14 object-contain md:h-18 md:w-18" />
           </Link>
           <nav aria-label="Primary" className="hidden flex-wrap items-center gap-1 md:flex">
             <Link href="/shop" className="rounded-full px-3 py-3 font-medium text-text hover:bg-black/5">
@@ -226,7 +226,7 @@ export function Header() {
           <div className="absolute inset-0 bg-black/40" onClick={() => setMenuOpen(false)} />
           <div role="dialog" aria-modal="true" aria-label="Menu" className="absolute left-0 top-0 h-full w-[82%] max-w-xs bg-surface p-5 shadow-lg">
             <div className="mb-6 flex items-center justify-between">
-              <Image src="/HamzaOne_Logo.webp" alt="HamzaOne" width={40} height={40} className="h-10 w-10 object-contain" />
+              <Image src="/HamzaOne_Logo_transparent.png" alt="HamzaOne" width={40} height={40} className="h-10 w-10 object-contain" />
               <button ref={menuCloseRef} aria-label="Close menu" onClick={() => setMenuOpen(false)}>
                 <X className="h-5 w-5" />
               </button>

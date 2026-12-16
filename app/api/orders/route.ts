@@ -69,8 +69,15 @@ export async function GET(request: Request) {
     }
 
     // Non-admin customers only see their own orders (matched by checkout email),
-    // flattened to the simpler shape the account pages render.
-    const own = allOrders.filter((o) => o.customer.email.toLowerCase() === requester.email.toLowerCase());
+    // flattened to the simpler shape the account pages render. Also drop
+    // paymentStatus "pending" ghosts — every "Continue to Razorpay" click
+    // creates a StoredOrder up front (see create-order/route.ts) before the
+    // customer has actually paid; if they abandon/retry checkout that record
+    // never advances past "pending" and would otherwise clutter their order
+    // history with attempts that were never actually placed.
+    const own = allOrders.filter(
+      (o) => o.customer.email.toLowerCase() === requester.email.toLowerCase() && o.paymentStatus !== "pending",
+    );
 
     // The order list only shows the first line's thumbnail, so only that
     // product needs to be resolved — look up each distinct slug once.

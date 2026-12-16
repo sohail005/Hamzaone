@@ -6,6 +6,9 @@ export type StoreSettings = {
   storeName?: string;
   supportEmail?: string;
   accentColor?: string;
+  // Deprecated: no longer settable (see app/api/admin/store-settings/route.ts),
+  // kept optional here only so any pre-existing stored value doesn't fail
+  // to parse for old records still carrying it.
   standardShipping?: number;
   expressShipping?: number;
   freeShippingThreshold?: number;

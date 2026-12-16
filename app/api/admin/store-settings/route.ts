@@ -35,12 +35,15 @@ export async function PATCH(request: Request) {
     return Response.json({ error: "Invalid request body." }, { status: 400 });
   }
 
+  // standardShipping/expressShipping are deliberately not settable here —
+  // shipping cost always comes from a live Skyfleet quote, with a fixed,
+  // code-level constant (lib/checkout-pricing.ts#FALLBACK_SHIPPING) as the
+  // only fallback when Skyfleet can't quote a route. No admin-editable flat
+  // rate exists anymore.
   const patch: Partial<StoreSettings> = {};
   if (typeof body.storeName === "string") patch.storeName = body.storeName;
   if (typeof body.supportEmail === "string") patch.supportEmail = body.supportEmail;
   if (typeof body.accentColor === "string") patch.accentColor = body.accentColor;
-  if (typeof body.standardShipping === "number") patch.standardShipping = body.standardShipping;
-  if (typeof body.expressShipping === "number") patch.expressShipping = body.expressShipping;
   if (typeof body.freeShippingThreshold === "number") patch.freeShippingThreshold = body.freeShippingThreshold;
 
   try {

@@ -1,6 +1,6 @@
 import { getKV, getWorkerEnv, isRecord } from "@/lib/server/kv";
 import { getRazorpayCredentials, jsonError, readJson } from "@/lib/server/payments";
-import { readStoredOrder, updateStoredOrder } from "@/lib/server/orders-store";
+import { resolveStoredOrderForPayment, updateStoredOrder, type StoredOrder } from "@/lib/server/orders-store";
 import { fulfillPaidOrder } from "@/lib/server/order-fulfillment";
 
 function hexToBytes(hex: string) {
@@ -91,16 +91,23 @@ export async function POST(request: Request) {
       return jsonError("Razorpay could not confirm this payment.", 502);
     }
 
-    const storedOrder = await readStoredOrder(kv, order.receipt);
+    // This promotes the checkout intent into a real, indexed StoredOrder the
+    // first time any outcome is known for it — see
+    // lib/server/orders-store.ts#resolveStoredOrderForPayment. If the
+    // webhook already did this (it can race ahead of this call), the
+    // already-real order is returned as-is.
+    const resolvedOrder = await resolveStoredOrderForPayment(kv, orderId);
     if (
-      !storedOrder ||
-      storedOrder.razorpayOrderId !== orderId ||
-      storedOrder.total * 100 !== order.amount ||
-      storedOrder.currency !== "INR"
+      !resolvedOrder ||
+      resolvedOrder.id !== order.receipt ||
+      resolvedOrder.total * 100 !== order.amount ||
+      resolvedOrder.currency !== "INR"
     ) {
       return jsonError("The payment does not match a saved store order.", 404);
     }
-    const matchedOrder = storedOrder;
+    // Re-bound so TS carries the non-null narrowing into markPaid() below —
+    // a nested function closing over `resolvedOrder` directly wouldn't narrow.
+    const matchedOrder: StoredOrder = resolvedOrder;
 
     if (matchedOrder.paymentStatus === "paid") {
       if (matchedOrder.razorpayPaymentId === verifiedPaymentId && payment.status === "captured") {

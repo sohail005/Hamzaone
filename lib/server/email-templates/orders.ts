@@ -2,6 +2,7 @@ import { sendEmail, type EmailEnv } from "@/lib/server/email";
 import { isAdminEmail } from "@/lib/server/auth";
 import type { CloudflareEnv } from "@/lib/server/kv";
 import { formatINR } from "@/lib/format";
+import { escapeHtml } from "@/lib/server/html-escape";
 
 function baseTemplate(title: string, bodyHtml: string, ctaUrl?: string, ctaLabel?: string): string {
   return `
@@ -36,10 +37,10 @@ export async function sendOrderConfirmedEmail(
   params: { email: string; customerName: string; orderId: string; items: Array<{ name: string; qty: number }>; total: number },
 ) {
   const orderUrl = `${siteUrl()}/track-order?id=${encodeURIComponent(params.orderId)}`;
-  const itemsHtml = params.items.map((item) => `<li>${item.name} × ${item.qty}</li>`).join("");
+  const itemsHtml = params.items.map((item) => `<li>${escapeHtml(item.name)} × ${item.qty}</li>`).join("");
   const html = baseTemplate(
     "Your order is confirmed",
-    `<p>Hi ${params.customerName},</p><p>We've received your payment for order <strong>${params.orderId}</strong>. Here's what's on its way:</p><ul>${itemsHtml}</ul><p>Total paid: <strong>${formatINR(params.total)}</strong></p>`,
+    `<p>Hi ${escapeHtml(params.customerName)},</p><p>We've received your payment for order <strong>${params.orderId}</strong>. Here's what's on its way:</p><ul>${itemsHtml}</ul><p>Total paid: <strong>${formatINR(params.total)}</strong></p>`,
     orderUrl,
     "Track your order",
   );
@@ -58,7 +59,7 @@ export async function sendOrderCanceledEmail(
   const orderUrl = `${siteUrl()}/track-order?id=${encodeURIComponent(params.orderId)}`;
   const html = baseTemplate(
     "Your order has been canceled",
-    `<p>Hi ${params.customerName},</p><p>Order <strong>${params.orderId}</strong> has been canceled. If you were charged for this order, a refund will be processed to your original payment method.</p><p>If you have any questions, please get in touch with us.</p>`,
+    `<p>Hi ${escapeHtml(params.customerName)},</p><p>Order <strong>${params.orderId}</strong> has been canceled. If you were charged for this order, a refund will be processed to your original payment method.</p><p>If you have any questions, please get in touch with us.</p>`,
     orderUrl,
     "View order",
   );
@@ -77,7 +78,7 @@ export async function notifyAdminNewOrder(
   const adminUrl = `${siteUrl()}/admin/orders/${params.orderId}`;
   const html = baseTemplate(
     "New paid order",
-    `<p>${params.customerName} just paid for order <strong>${params.orderId}</strong> (${formatINR(params.total)}).</p>`,
+    `<p>${escapeHtml(params.customerName)} just paid for order <strong>${params.orderId}</strong> (${formatINR(params.total)}).</p>`,
     adminUrl,
     "View order",
   );

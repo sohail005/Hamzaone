@@ -1,6 +1,7 @@
 import { sendEmail, type EmailEnv } from "@/lib/server/email";
 import { isAdminEmail } from "@/lib/server/auth";
 import type { CloudflareEnv } from "@/lib/server/kv";
+import { escapeHtml } from "@/lib/server/html-escape";
 
 function baseTemplate(title: string, bodyHtml: string, ctaUrl?: string, ctaLabel?: string): string {
   return `
@@ -34,7 +35,7 @@ export async function sendRequestReceivedEmail(env: CloudflareEnv & EmailEnv, pa
   const trackUrl = `${siteUrl()}/custom-creations/track`;
   const html = baseTemplate(
     "We've received your custom creation request",
-    `<p>Hi ${params.customerName},</p><p>Thanks for sharing your idea for <strong>${params.projectName}</strong>. Your request number is <strong>${params.requestNumber}</strong>. Our team will review it and send you a quotation soon.</p>`,
+    `<p>Hi ${escapeHtml(params.customerName)},</p><p>Thanks for sharing your idea for <strong>${escapeHtml(params.projectName)}</strong>. Your request number is <strong>${escapeHtml(params.requestNumber)}</strong>. Our team will review it and send you a quotation soon.</p>`,
     trackUrl,
     "Track your request",
   );
@@ -50,7 +51,7 @@ export async function notifyAdminNewRequest(env: CloudflareEnv & EmailEnv, param
   const adminUrl = `${siteUrl()}/admin/custom-creations/${params.requestId}`;
   const html = baseTemplate(
     "New custom creation request",
-    `<p>${params.customerName} submitted a new request: <strong>${params.projectName}</strong> (${params.requestNumber}).</p>`,
+    `<p>${escapeHtml(params.customerName)} submitted a new request: <strong>${escapeHtml(params.projectName)}</strong> (${escapeHtml(params.requestNumber)}).</p>`,
     adminUrl,
     "Review request",
   );
@@ -61,7 +62,7 @@ export async function sendQuotationEmail(env: CloudflareEnv & EmailEnv, params: 
   const quoteUrl = `${siteUrl()}/custom-creations/quotation/${params.secureToken}`;
   const html = baseTemplate(
     "Your quotation is ready",
-    `<p>Hi ${params.customerName},</p><p>We've prepared a quotation of ₹${params.finalAmount} for your request <strong>${params.requestNumber}</strong>. Review the full breakdown and let us know if you'd like to proceed.</p>`,
+    `<p>Hi ${escapeHtml(params.customerName)},</p><p>We've prepared a quotation of ₹${params.finalAmount} for your request <strong>${escapeHtml(params.requestNumber)}</strong>. Review the full breakdown and let us know if you'd like to proceed.</p>`,
     quoteUrl,
     "View quotation",
   );
@@ -77,7 +78,7 @@ export async function notifyAdminQuotationResponse(env: CloudflareEnv & EmailEnv
   const adminUrl = `${siteUrl()}/admin/custom-creations/${params.requestId}`;
   const html = baseTemplate(
     `Quotation ${params.accepted ? "accepted" : "declined"}`,
-    `<p>The customer has ${params.accepted ? "accepted" : "declined"} the quotation for request <strong>${params.requestNumber}</strong>.</p>`,
+    `<p>The customer has ${params.accepted ? "accepted" : "declined"} the quotation for request <strong>${escapeHtml(params.requestNumber)}</strong>.</p>`,
     adminUrl,
     "View request",
   );
@@ -88,7 +89,7 @@ export async function sendPaymentConfirmedEmail(env: CloudflareEnv & EmailEnv, p
   const orderUrl = `${siteUrl()}/account/orders/${params.orderId}`;
   const html = baseTemplate(
     "Payment confirmed",
-    `<p>Hi ${params.customerName},</p><p>We've received your payment for request <strong>${params.requestNumber}</strong>. Production will begin shortly.</p>`,
+    `<p>Hi ${escapeHtml(params.customerName)},</p><p>We've received your payment for request <strong>${escapeHtml(params.requestNumber)}</strong>. Production will begin shortly.</p>`,
     orderUrl,
     "View order",
   );
@@ -102,7 +103,7 @@ export async function sendPaymentConfirmedEmail(env: CloudflareEnv & EmailEnv, p
 
 export async function notifyAdminPaymentReceived(env: CloudflareEnv & EmailEnv, params: { requestNumber: string; requestId: string }) {
   const adminUrl = `${siteUrl()}/admin/custom-creations/${params.requestId}`;
-  const html = baseTemplate("Payment received", `<p>Payment has been received for request <strong>${params.requestNumber}</strong>. It is ready for production.</p>`, adminUrl, "View request");
+  const html = baseTemplate("Payment received", `<p>Payment has been received for request <strong>${escapeHtml(params.requestNumber)}</strong>. It is ready for production.</p>`, adminUrl, "View request");
   await notifyAdmins(env, `Payment received — ${params.requestNumber}`, html, `Payment received for ${params.requestNumber}.`);
 }
 
@@ -121,6 +122,6 @@ export async function sendStatusUpdateEmail(env: CloudflareEnv & EmailEnv, param
   const copy = STATUS_EMAIL_COPY[params.status];
   if (!copy) return;
   const trackUrl = `${siteUrl()}/custom-creations/track`;
-  const html = baseTemplate(copy.title, `<p>Hi ${params.customerName},</p><p>${copy.body} (Request ${params.requestNumber})</p>`, trackUrl, "Track your request");
+  const html = baseTemplate(copy.title, `<p>Hi ${escapeHtml(params.customerName)},</p><p>${copy.body} (Request ${escapeHtml(params.requestNumber)})</p>`, trackUrl, "Track your request");
   await sendEmail(env, { to: params.email, subject: `${copy.subject} — ${params.requestNumber}`, html, text: `${copy.body} Request ${params.requestNumber}.` });
 }
