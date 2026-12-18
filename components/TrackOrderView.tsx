@@ -59,7 +59,6 @@ function TrackOrderContent() {
   const params = useSearchParams();
   const orderFromLink = params.get("order") ?? "";
   const [orderId, setOrderId] = useState<string | null>(null);
-  const [email, setEmail] = useState("");
   const [order, setOrder] = useState<TrackableOrder | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +72,7 @@ function TrackOrderContent() {
     setOrder(null);
 
     try {
-      const query = new URLSearchParams({ id: displayedOrderId.trim(), email: email.trim() });
+      const query = new URLSearchParams({ id: displayedOrderId.trim() });
       const response = await fetch(`/api/orders?${query.toString()}`, { cache: "no-store" });
       const payload: unknown = await response.json().catch(() => null);
       if (!response.ok) {
@@ -96,7 +95,7 @@ function TrackOrderContent() {
   return (
     <div className="mx-auto min-h-screen max-w-[720px] px-4 py-12 sm:px-6">
       <h1 className="text-2xl font-bold">Track your order</h1>
-      <p className="mt-2 text-sm text-text-muted">Enter the order ID and checkout email to see the latest status.</p>
+      <p className="mt-2 text-sm text-text-muted">Enter the order ID to see the latest status.</p>
 
       <form onSubmit={trackOrder} className="mt-6 flex flex-col gap-4 rounded-card bg-surface p-5 shadow-sm">
         <Field
@@ -106,15 +105,6 @@ function TrackOrderContent() {
           onChange={(event) => setOrderId(event.target.value)}
           required
           placeholder="HO-YYYY-<32 hex characters>"
-        />
-        <Field
-          id="order-email"
-          label="Checkout email"
-          type="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          required
-          autoComplete="email"
         />
         {error && <p role="alert" className="text-sm text-error-text">{error}</p>}
         <Button type="submit" disabled={loading}>

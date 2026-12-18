@@ -4,7 +4,7 @@ import type { CloudflareEnv } from "@/lib/server/kv";
 import { formatINR } from "@/lib/format";
 import { escapeHtml } from "@/lib/server/html-escape";
 
-function baseTemplate(title: string, bodyHtml: string, ctaUrl?: string, ctaLabel?: string): string {
+export function baseTemplate(title: string, bodyHtml: string, ctaUrl?: string, ctaLabel?: string): string {
   return `
     <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1A1C1F;">
       <div style="padding:24px 0;border-bottom:3px solid #F97316;">
@@ -22,7 +22,7 @@ function baseTemplate(title: string, bodyHtml: string, ctaUrl?: string, ctaLabel
   `;
 }
 
-function siteUrl(): string {
+export function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_API_URL ?? "https://hamzaone.store").trim().replace(/\/$/, "");
 }
 

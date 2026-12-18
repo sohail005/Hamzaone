@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { ChevronDown, Heart, Play } from "lucide-react";
-import type { Product } from "@/data/products";
+import { isProductOutOfStock, type Product } from "@/data/products";
 import type { Category } from "@/data/categories";
 
 const Product3DViewer = dynamic(() => import("./Product3DViewer").then((m) => m.Product3DViewer), {
@@ -46,6 +46,8 @@ export function ProductDetail({ product }: { product: Product }) {
   const delivery = useDeliveryEstimate();
   const [notifyEmail, setNotifyEmail] = useState("");
   const [notified, setNotified] = useState(false);
+  const [notifyError, setNotifyError] = useState<string | null>(null);
+  const [notifying, setNotifying] = useState(false);
   const [specsOpen, setSpecsOpen] = useState(false);
   const [category, setCategory] = useState<Category | null>(null);
 
@@ -57,7 +59,7 @@ export function ProductDetail({ product }: { product: Product }) {
   const color = product.colors.some((c) => c.name === colorParam) ? colorParam! : product.colors[0].name;
   const size = "Small";
 
-  const isOOS = product.availability === "out-of-stock" || (product.stock !== undefined && product.stock <= 0);
+  const isOOS = isProductOutOfStock(product);
   const isUnavailableCombo =
     product.unavailableCombo && product.unavailableCombo.color === color && product.unavailableCombo.size === size;
 
@@ -91,6 +93,28 @@ export function ProductDetail({ product }: { product: Product }) {
     if (isUnavailableCombo || isOOS) return;
     addToCart();
     router.push(`/checkout?buyNow=${product.slug}`);
+  }
+
+  async function subscribeToRestock(e: React.FormEvent) {
+    e.preventDefault();
+    setNotifying(true);
+    setNotifyError(null);
+    try {
+      const res = await fetch(`/api/products/${encodeURIComponent(product.slug)}/notify-restock`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: notifyEmail.trim() }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error ?? "Could not save your request. Please try again.");
+      }
+      setNotified(true);
+    } catch (err) {
+      setNotifyError(err instanceof Error ? err.message : "Could not save your request. Please try again.");
+    } finally {
+      setNotifying(false);
+    }
   }
 
   function checkPin(e: React.FormEvent) {
@@ -287,20 +311,16 @@ export function ProductDetail({ product }: { product: Product }) {
           {isOOS && (
             <div className="rounded-card border border-border p-5">
               <h3 className="text-sm font-semibold">This item is out of stock</h3>
+              <p className="mt-1 text-sm text-text-muted">Subscribe for HamzaOne updates — as soon as it&apos;s back in stock, we&apos;ll email you to let you know it&apos;s available to shop.</p>
               {notified ? (
-                <p className="mt-2 text-sm text-success-text">We&apos;ll email you when it&apos;s back in stock.</p>
+                <p className="mt-2 text-sm text-success-text">You&apos;re subscribed — we&apos;ll email you when it&apos;s back in stock.</p>
               ) : (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    setNotified(true);
-                  }}
-                  className="mt-3 flex gap-2"
-                >
+                <form onSubmit={subscribeToRestock} className="mt-3 flex gap-2">
                   <Field id="notify" type="email" required value={notifyEmail} onChange={(e) => setNotifyEmail(e.target.value)} placeholder="you@example.com" className="flex-1" />
-                  <Button type="submit">Notify me</Button>
+                  <Button type="submit" disabled={notifying}>{notifying ? "Subscribing…" : "Notify me"}</Button>
                 </form>
               )}
+              {notifyError && <p className="mt-2 text-sm text-error-text">{notifyError}</p>}
             </div>
           )}
 

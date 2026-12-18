@@ -35,6 +35,10 @@ export type Product = {
   heightCm?: number;
 };
 
+export function isProductOutOfStock(product: Pick<Product, "availability" | "stock">): boolean {
+  return product.availability === "out-of-stock" || (product.stock !== undefined && product.stock <= 0);
+}
+
 export const products: Product[] = [];
 
 export function getProduct(slug: string) {

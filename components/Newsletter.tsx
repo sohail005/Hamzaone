@@ -1,13 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Button } from "./Button";
+
+const STORAGE_KEY = "hamzaone-newsletter-subscribed";
+
+function subscribeToStorage(onStoreChange: () => void) {
+  window.addEventListener("storage", onStoreChange);
+  return () => window.removeEventListener("storage", onStoreChange);
+}
+
+function getIsHidden() {
+  return window.localStorage.getItem(STORAGE_KEY) === "1";
+}
 
 export function Newsletter() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Reads localStorage as an external store so the "already subscribed" check
+  // is SSR-safe (server snapshot is always "not hidden") without an effect.
+  const hidden = useSyncExternalStore(subscribeToStorage, getIsHidden, () => false);
+
+  if (hidden) return null;
 
   return (
     <div className="flex flex-col items-center justify-between gap-8 rounded-sheet bg-art-tile p-8 sm:p-12 sm:flex-row">
@@ -17,7 +33,7 @@ export function Newsletter() {
       </div>
       {subscribed ? (
         <p role="status" className="font-semibold text-success-text" style={{ flex: "1 1 360px" }}>
-          ✓ You are subscribed. Check your inbox to confirm.
+          ✓ You are subscribed. Check your inbox for a welcome email.
         </p>
       ) : (
         <form
@@ -36,6 +52,7 @@ export function Newsletter() {
                 setError(data?.error ?? "Something went wrong. Try again.");
                 return;
               }
+              window.localStorage.setItem(STORAGE_KEY, "1");
               setSubscribed(true);
             } catch {
               setError("Something went wrong. Try again.");

@@ -3,7 +3,7 @@ import { TrackOrderView } from "@/components/TrackOrderView";
 
 export const metadata: Metadata = {
   title: "Track Your Order",
-  description: "Enter your order ID and checkout email to see the latest status.",
+  description: "Enter your order ID to see the latest status.",
 };
 
 export default function TrackOrderPage() {

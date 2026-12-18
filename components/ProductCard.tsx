@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Heart } from "lucide-react";
-import type { Product } from "@/data/products";
+import { isProductOutOfStock, type Product } from "@/data/products";
 import { ProductImage } from "./ProductImage";
 import { AvailabilityChip } from "./StatusChip";
 import { PriceDisplay } from "./PriceDisplay";
@@ -12,13 +12,13 @@ import { cx } from "@/lib/format";
 export function ProductCard({ product }: { product: Product }) {
   const wished = useWishlist((state) => state.slugs.includes(product.slug));
   const toggle = useWishlist((state) => state.toggle);
-  const isOOS = product.availability === "out-of-stock";
+  const isOOS = isProductOutOfStock(product);
 
   return (
     <div className="group relative flex flex-col gap-3">
       <Link href={`/products/${product.slug}`} className="relative block">
         <ProductImage imageKey={product.imageKeys?.[0]} shape={product.shape} color={product.colors[0].hex} className="aspect-square rounded-card" />
-        <AvailabilityChip status={product.availability} className="absolute left-3 top-3" />
+        <AvailabilityChip status={isOOS ? "out-of-stock" : product.availability} className="absolute left-3 top-3" />
         <button
           type="button"
           aria-label={wished ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
@@ -42,13 +42,12 @@ export function ProductCard({ product }: { product: Product }) {
         <PriceDisplay amount={product.price} />
       </div>
       {isOOS ? (
-        <button
-          type="button"
-          disabled
-          className="h-11 rounded-full border border-text text-sm font-semibold text-text disabled:cursor-not-allowed disabled:opacity-50"
+        <Link
+          href={`/products/${product.slug}`}
+          className="flex h-11 items-center justify-center rounded-full border border-text text-sm font-semibold text-text transition-colors hover:bg-dark hover:text-white"
         >
           Notify me when back
-        </button>
+        </Link>
       ) : (
         <Link
           href={`/products/${product.slug}`}

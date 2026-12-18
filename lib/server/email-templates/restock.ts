@@ -1,0 +1,22 @@
+import { sendEmail, type EmailEnv } from "@/lib/server/email";
+import { escapeHtml } from "@/lib/server/html-escape";
+import { baseTemplate, siteUrl } from "./orders";
+
+export async function sendBackInStockEmail(
+  env: EmailEnv,
+  params: { email: string; productName: string; productSlug: string },
+) {
+  const productUrl = `${siteUrl()}/products/${params.productSlug}`;
+  const html = baseTemplate(
+    "Back in stock",
+    `<p>Good news — <strong>${escapeHtml(params.productName)}</strong> is now available in the shop.</p>`,
+    productUrl,
+    "Shop now",
+  );
+  await sendEmail(env, {
+    to: params.email,
+    subject: `${params.productName} is back in stock`,
+    html,
+    text: `${params.productName} is now available in the shop. Shop now at ${productUrl}.`,
+  });
+}

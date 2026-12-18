@@ -31,8 +31,6 @@ const AVAILABILITY: { key: string; label: string }[] = [
   { key: "out-of-stock", label: "Out of stock" },
 ];
 
-const MATERIALS = ["PLA", "PETG", "TPU"];
-
 export function ShopView({
   categorySlug,
   initialProducts,
@@ -55,12 +53,11 @@ export function ShopView({
   const category = categorySlug ?? params.get("category") ?? "";
   const avail = params.get("avail") ?? "";
   const price = params.get("price") ?? "";
-  const material = params.get("material") ?? "";
   const sort = params.get("sort") ?? "featured";
   const q = params.get("q") ?? "";
   const page = parseInt(params.get("page") ?? "1", 10);
 
-  const filterKey = [category, avail, price, material, sort, q].join("|");
+  const filterKey = [category, avail, price, sort, q].join("|");
   useEffect(() => {
     const t = setTimeout(() => setSettledKey(filterKey), 450);
     return () => clearTimeout(t);
@@ -71,7 +68,6 @@ export function ShopView({
     let list = products.slice();
     if (category) list = list.filter((p) => p.category === category);
     if (avail) list = list.filter((p) => p.availability === avail);
-    if (material) list = list.filter((p) => p.material === material);
     if (price) {
       const band = PRICE_BANDS.find((b) => b.key === price);
       if (band) list = list.filter((p) => band.test(p.price));
@@ -83,7 +79,7 @@ export function ShopView({
     else if (sort === "price-desc") list = list.slice().sort((a, b) => b.price - a.price);
 
     return list;
-  }, [products, category, avail, price, material, sort, q]);
+  }, [products, category, avail, price, sort, q]);
 
   useEffect(() => {
     if (initialProducts && initialCategories) return;
@@ -130,12 +126,11 @@ export function ShopView({
   // `category` is also set by the /shop/[categorySlug] route itself, not just
   // by a filter the shopper picked — don't count that as an "active filter"
   // when deciding which empty-state message to show.
-  const hasActiveFilters = Boolean(avail || price || material || q || (category && !categorySlug));
+  const hasActiveFilters = Boolean(avail || price || q || (category && !categorySlug));
   const activeChips = [
     category && !categorySlug && { key: "category", label: categories.find((c) => c.slug === category)?.name ?? category },
     avail && { key: "avail", label: AVAILABILITY.find((a) => a.key === avail)?.label ?? avail },
     price && { key: "price", label: PRICE_BANDS.find((b) => b.key === price)?.label ?? price },
-    material && { key: "material", label: material },
   ].filter(Boolean) as { key: string; label: string }[];
 
   function resetAll() {
@@ -207,7 +202,6 @@ export function ShopView({
             category={category}
             avail={avail}
             price={price}
-            material={material}
             onChange={update}
             showCategory={!categorySlug}
             categories={categories}
@@ -237,7 +231,7 @@ export function ShopView({
                   <ProductCard key={p.slug} product={p} />
                 ))}
               </div>
-              <div className="mt-8 flex flex-col items-center gap-3">
+              <div className="mt-8 flex flex-col items-start gap-3">
                 <p className="text-sm text-text-muted">
                   Showing {visible.length} of {filtered.length}
                 </p>
@@ -264,7 +258,6 @@ export function ShopView({
               category={category}
               avail={avail}
               price={price}
-              material={material}
               onChange={update}
               showCategory={!categorySlug}
               categories={categories}
@@ -307,7 +300,6 @@ function FilterPanel({
   category,
   avail,
   price,
-  material,
   onChange,
   showCategory,
   categories,
@@ -315,7 +307,6 @@ function FilterPanel({
   category: string;
   avail: string;
   price: string;
-  material: string;
   onChange: (next: Record<string, string | null>) => void;
   showCategory: boolean;
   categories: Category[];
@@ -368,22 +359,6 @@ function FilterPanel({
                 onChange={() => onChange({ price: b.key, page: null })}
               />
               {b.label}
-            </label>
-          ))}
-        </div>
-      </div>
-      <div>
-        <h4 className="mb-2 text-sm font-semibold">Material</h4>
-        <div className="flex flex-col gap-2">
-          {MATERIALS.map((m) => (
-            <label key={m} className="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="material"
-                checked={material === m}
-                onChange={() => onChange({ material: m, page: null })}
-              />
-              {m}
             </label>
           ))}
         </div>

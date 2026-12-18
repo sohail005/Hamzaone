@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Stepper } from "@/components/Stepper";
 import { Field, Textarea, PhoneField } from "@/components/Input";
@@ -8,6 +8,7 @@ import { Toggle } from "@/components/Toggle";
 import { Button } from "@/components/Button";
 import { api } from "@/lib/api";
 import { cx } from "@/lib/format";
+import { usePincodeLookup } from "@/lib/usePincodeLookup";
 import { CUSTOM_CREATION_CATEGORIES, CUSTOM_CREATION_COLORS } from "@/data/customCreations";
 import { ImageUploader, type UploadedImage } from "./ImageUploader";
 
@@ -23,8 +24,6 @@ type FormState = {
   email: string;
   phone: string;
   whatsappNumber: string;
-  deliveryCity: string;
-  deliveryState: string;
   deliveryPincode: string;
   projectName: string;
   category: string;
@@ -50,8 +49,6 @@ function emptyState(initialCategory: string): FormState {
     email: "",
     phone: "",
     whatsappNumber: "",
-    deliveryCity: "",
-    deliveryState: "",
     deliveryPincode: "",
     projectName: "",
     category: initialCategory,
@@ -83,6 +80,42 @@ export function RequestForm() {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
+  const pincodeLookup = usePincodeLookup();
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { user?: { name?: string; email?: string; phone?: string } } | null) => {
+        if (!active || !data?.user) return;
+        const { name, email, phone } = data.user;
+        setForm((f) => ({
+          ...f,
+          customerName: f.customerName || name || f.customerName,
+          email: f.email || email || f.email,
+          phone: f.phone || (phone ? phone.replace(/\D/g, "").slice(-10) : f.phone),
+        }));
+        return api.addresses.list();
+      })
+      .then((result: { addresses?: { city: string; state: string; pin: string; isDefault: boolean }[] } | null | undefined) => {
+        if (!active || !result?.addresses?.length) return;
+        const defaultAddress = result.addresses.find((a) => a.isDefault) ?? result.addresses[0];
+        setForm((f) => (f.deliveryPincode ? f : { ...f, deliveryPincode: defaultAddress.pin }));
+        if (/^\d{6}$/.test(defaultAddress.pin)) pincodeLookup.lookup(defaultAddress.pin);
+      })
+      .catch(() => { /* guest, not signed in, or no saved addresses — leave fields blank */ });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function updatePincode(value: string) {
+    const next = value.replace(/\D/g, "").slice(0, 6);
+    update("deliveryPincode", next);
+    if (/^\d{6}$/.test(next)) pincodeLookup.lookup(next);
+    else pincodeLookup.reset();
+  }
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -95,9 +128,11 @@ export function RequestForm() {
       if (!form.customerName.trim()) errors.customerName = "Please enter your full name.";
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errors.email = "Please enter a valid email address.";
       if (!/^\d{10}$/.test(form.phone.trim())) errors.phone = "Please enter a valid 10-digit phone number.";
-      if (!form.deliveryCity.trim()) errors.deliveryCity = "Please enter your city.";
-      if (!form.deliveryState.trim()) errors.deliveryState = "Please enter your state.";
-      if (!/^\d{6}$/.test(form.deliveryPincode.trim())) errors.deliveryPincode = "Please enter a valid 6-digit PIN code.";
+      if (!/^\d{6}$/.test(form.deliveryPincode.trim())) {
+        errors.deliveryPincode = "Please enter a valid 6-digit PIN code.";
+      } else if (pincodeLookup.status !== "success" || !pincodeLookup.result) {
+        errors.deliveryPincode = "We couldn't find a city and state for this PIN code.";
+      }
     }
     if (index === 1) {
       if (!form.category) errors.category = "Please choose a category.";
@@ -146,8 +181,8 @@ export function RequestForm() {
         email: form.email.trim(),
         phone: form.phone.trim(),
         whatsappNumber: form.whatsappNumber.trim() || undefined,
-        deliveryCity: form.deliveryCity.trim(),
-        deliveryState: form.deliveryState.trim(),
+        deliveryCity: pincodeLookup.result?.city ?? "",
+        deliveryState: pincodeLookup.result?.state ?? "",
         deliveryPincode: form.deliveryPincode.trim(),
         projectName: form.projectName.trim() || undefined,
         category: form.category,
@@ -195,11 +230,22 @@ export function RequestForm() {
               value={form.whatsappNumber}
               onChange={(e) => update("whatsappNumber", e.target.value.replace(/\D/g, "").slice(-10))}
             />
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <Field id="city" label="City" value={form.deliveryCity} onChange={(e) => update("deliveryCity", e.target.value)} error={fieldErrors.deliveryCity} />
-              <Field id="state" label="State" value={form.deliveryState} onChange={(e) => update("deliveryState", e.target.value)} error={fieldErrors.deliveryState} />
-              <Field id="pincode" label="PIN code" value={form.deliveryPincode} onChange={(e) => update("deliveryPincode", e.target.value.replace(/\D/g, "").slice(0, 6))} error={fieldErrors.deliveryPincode} />
-            </div>
+            <Field
+              id="pincode"
+              label="PIN code"
+              value={form.deliveryPincode}
+              onChange={(e) => updatePincode(e.target.value)}
+              error={fieldErrors.deliveryPincode}
+            />
+            {pincodeLookup.status === "loading" && (
+              <p className="text-sm text-text-muted">Looking up city and state…</p>
+            )}
+            {pincodeLookup.status === "success" && pincodeLookup.result && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field id="city" label="City" value={pincodeLookup.result.city} disabled readOnly className="cursor-not-allowed opacity-70" />
+                <Field id="state" label="State" value={pincodeLookup.result.state} disabled readOnly className="cursor-not-allowed opacity-70" />
+              </div>
+            )}
           </>
         )}
 
@@ -277,7 +323,7 @@ export function RequestForm() {
               <div><dt className="text-text-muted">Name</dt><dd className="font-medium">{form.customerName}</dd></div>
               <div><dt className="text-text-muted">Email</dt><dd className="font-medium">{form.email}</dd></div>
               <div><dt className="text-text-muted">Phone</dt><dd className="font-medium">{form.phone}</dd></div>
-              <div><dt className="text-text-muted">Delivery</dt><dd className="font-medium">{form.deliveryCity}, {form.deliveryState} {form.deliveryPincode}</dd></div>
+              <div><dt className="text-text-muted">Delivery</dt><dd className="font-medium">{pincodeLookup.result?.city}, {pincodeLookup.result?.state} {form.deliveryPincode}</dd></div>
               <div><dt className="text-text-muted">Project</dt><dd className="font-medium">{form.projectName || "—"}</dd></div>
               <div><dt className="text-text-muted">Category</dt><dd className="font-medium">{category?.name ?? form.category}</dd></div>
               <div><dt className="text-text-muted">Quantity</dt><dd className="font-medium">{form.quantity}</dd></div>

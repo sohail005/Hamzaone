@@ -2,7 +2,9 @@ import { revalidateTag } from "next/cache";
 import { getAuthKV, getUserFromRequestCookie } from "@/lib/server/auth";
 import { getKV, getWorkerEnv } from "@/lib/server/kv";
 import { deleteProduct, getProductBySlug, updateProduct } from "@/lib/server/products-store";
-import type { Product } from "@/data/products";
+import { takeRestockSubscribers } from "@/lib/server/restock-notify-store";
+import { sendBackInStockEmail } from "@/lib/server/email-templates/restock";
+import { isProductOutOfStock, type Product } from "@/data/products";
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -64,12 +66,25 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
     }
   }
 
+  const existing = await getProductBySlug(kv, slug);
   const product = await updateProduct(kv, slug, patch);
   if (!product) {
     return Response.json({ error: "Product not found" }, { status: 404 });
   }
   revalidateTag("products", { expire: 0 });
   revalidateTag(`product:${slug}`, { expire: 0 });
+
+  if (existing && isProductOutOfStock(existing) && !isProductOutOfStock(product)) {
+    const subscribers = await takeRestockSubscribers(kv, slug);
+    await Promise.all(
+      subscribers.map((email) =>
+        sendBackInStockEmail(env, { email, productName: product.name, productSlug: product.slug }).catch((error) =>
+          console.error("Could not send a back-in-stock email.", error),
+        ),
+      ),
+    );
+  }
+
   return Response.json({ product });
 }
 

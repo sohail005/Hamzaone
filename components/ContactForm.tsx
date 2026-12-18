@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Field, Textarea } from "@/components/Input";
 import { Button } from "@/components/Button";
 import { Mail, MessageCircle, Clock3, MailCheck } from "lucide-react";
@@ -12,6 +12,21 @@ export function ContactForm() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const waLink = whatsAppLink("Hi HamzaOne, I have a question.");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { user?: { name?: string; email?: string } } | null) => {
+        if (!active || !data?.user) return;
+        const { name, email } = data.user;
+        setForm((f) => ({ ...f, name: f.name || name || f.name, email: f.email || email || f.email }));
+      })
+      .catch(() => { /* guest or not signed in — leave fields blank */ });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

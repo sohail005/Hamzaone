@@ -4,10 +4,10 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cx } from "@/lib/format";
 
-export function FaqAccordion({ items }: { items: { q: string; a: string }[] }) {
+export function FaqAccordion({ items, cardClassName = "bg-surface" }: { items: { q: string; a: string }[]; cardClassName?: string }) {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <div className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface">
+    <div className={cx("flex flex-col divide-y divide-border rounded-card border border-border", cardClassName)}>
       {items.map((item, i) => (
         <div key={item.q}>
           <button

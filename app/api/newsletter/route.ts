@@ -1,6 +1,7 @@
 import { checkRateLimit, getAuthKV } from "@/lib/server/auth";
 import { addNewsletterSubscriber } from "@/lib/server/admin-store";
 import { getKV, getWorkerEnv, isRecord } from "@/lib/server/kv";
+import { sendNewsletterWelcomeEmail } from "@/lib/server/email-templates/newsletter";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -26,6 +27,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Something went wrong. Try again." }, { status: 503 });
   }
   await addNewsletterSubscriber(dataKv, email);
+  await sendNewsletterWelcomeEmail(env, { email }).catch((error) => console.error("Could not send the newsletter welcome email.", error));
 
   return Response.json({ ok: true });
 }

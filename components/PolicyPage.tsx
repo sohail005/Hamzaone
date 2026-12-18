@@ -1,16 +1,8 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { Info } from "lucide-react";
 
 const SYSTEM_FONT_STACK =
   '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
-
-const DEFAULT_NOTICE = (
-  <div className="flex items-start gap-3 rounded-chip bg-mto-chip-bg px-4 py-3 text-sm text-accent-text">
-    <Info className="mt-0.5 h-4 w-4 shrink-0" />
-    <span className="italic">Template text — lawyer review pending.</span>
-  </div>
-);
 
 const DEFAULT_FOOTER = (
   <p className="mt-8 text-center text-base text-text-muted">
@@ -21,7 +13,7 @@ const DEFAULT_FOOTER = (
 export function PolicyPage({
   title,
   subtitle = "Legal Information & Notices",
-  notice = DEFAULT_NOTICE,
+  notice = null,
   footer = DEFAULT_FOOTER,
   children,
 }: {

@@ -6,7 +6,6 @@ import { getProductBySlug } from "@/lib/server/products-store";
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
-  const email = searchParams.get("email")?.trim().toLowerCase();
   const status = searchParams.get("status") ?? undefined;
   const paymentStatus = searchParams.get("paymentStatus") ?? undefined;
 
@@ -34,16 +33,13 @@ export async function GET(request: Request) {
       }
     }
 
-    if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
-      return Response.json({ error: "Enter the email address used at checkout." }, { status: 400 });
-    }
     if (!ordersKv) {
       return Response.json({ error: "Order tracking is not configured." }, { status: 503 });
     }
     try {
       const order = await readStoredOrder(ordersKv, id);
-      if (!order || order.customer.email.toLowerCase() !== email) {
-        return Response.json({ error: "We couldn't find an order matching those details." }, { status: 404 });
+      if (!order) {
+        return Response.json({ error: "We couldn't find an order matching that ID." }, { status: 404 });
       }
       return Response.json({ order: toTrackableOrder(order) }, { headers: { "Cache-Control": "no-store" } });
     } catch (error) {
