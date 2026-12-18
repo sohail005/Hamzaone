@@ -18,7 +18,9 @@ export function Timeline({ steps, current }: { steps: string[]; current: number 
             {i < steps.length - 1 && <div className={cx("w-px flex-1", i < current ? "bg-success" : "bg-border")} style={{ minHeight: 28 }} />}
           </div>
           <div className="pb-7">
-            <p className={cx("text-sm font-semibold", i <= current ? "text-text" : "text-text-muted")}>{s}</p>
+            <div className="flex h-7 items-center">
+              <p className={cx("text-sm font-semibold", i <= current ? "text-text" : "text-text-muted")}>{s}</p>
+            </div>
           </div>
         </div>
       ))}

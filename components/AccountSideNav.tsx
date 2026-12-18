@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { Home, Package, Heart, MapPin, Settings, LogOut, Pencil, Sparkles } from "lucide-react";
+import { Home, Package, Heart, MapPin, Settings, LogOut, Pencil } from "lucide-react";
 import { cx } from "@/lib/format";
 import { Avatar } from "./Avatar";
 import { Button } from "./Button";
@@ -74,19 +74,6 @@ export function AccountSideNav({ name, email, avatarUrl }: { name: string; email
           Log out
         </button>
       </nav>
-
-      <div className="relative mt-3 overflow-hidden rounded-card bg-dark p-5 text-white">
-        <Sparkles className="h-5 w-5 text-accent" />
-        <p className="mt-3 text-sm font-bold leading-snug">
-          Create More <br /> With <span className="text-accent">HamzaOne</span>
-        </p>
-        <Link
-          href="/shop"
-          className="mt-3 inline-flex items-center gap-1 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-contrast hover:bg-accent-hover"
-        >
-          Shop Now →
-        </Link>
-      </div>
 
       {confirmOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
