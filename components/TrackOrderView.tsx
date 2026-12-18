@@ -94,7 +94,7 @@ function TrackOrderContent() {
   }
 
   return (
-    <div className="mx-auto max-w-[720px] px-4 py-12 sm:px-6">
+    <div className="mx-auto min-h-screen max-w-[720px] px-4 py-12 sm:px-6">
       <h1 className="text-2xl font-bold">Track your order</h1>
       <p className="mt-2 text-sm text-text-muted">Enter the order ID and checkout email to see the latest status.</p>
 

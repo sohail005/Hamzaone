@@ -162,7 +162,12 @@ export function CartView() {
                   {isOOS && <p className="text-xs font-semibold text-error-text">Out of stock — excluded from total</p>}
                   <div className="mt-1 flex items-center gap-3">
                     <div className="flex items-center rounded-full border border-border-input">
-                      <button className="px-3 py-1" onClick={() => setQty(l.id, Math.max(1, l.qty - 1))}>−</button>
+                      <button
+                        className="px-3 py-1"
+                        onClick={() => (l.qty <= 1 ? removeWithUndo(l.id) : setQty(l.id, l.qty - 1))}
+                      >
+                        −
+                      </button>
                       <span className="w-8 text-center text-sm">{l.qty}</span>
                       <button className="px-3 py-1" onClick={() => setQty(l.id, Math.min(10, l.qty + 1))}>+</button>
                     </div>

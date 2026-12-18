@@ -2,7 +2,7 @@ import { getD1 } from "@/lib/server/d1";
 import { getWorkerEnv } from "@/lib/server/kv";
 import { getRequestByNumber, listHistory, listQuotations } from "@/lib/server/custom-creations-store";
 
-export async function GET(request: Request, { params }: { params: Promise<{ requestNumber: string }> }) {
+export async function GET(_request: Request, { params }: { params: Promise<{ requestNumber: string }> }) {
   const { requestNumber } = await params;
   const env = await getWorkerEnv();
   const db = getD1(env);
@@ -10,18 +10,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ requ
     return Response.json({ error: "Custom Creations storage is not configured." }, { status: 503 });
   }
 
-  const { searchParams } = new URL(request.url);
-  const email = (searchParams.get("email") ?? "").trim().toLowerCase();
-  const token = searchParams.get("token");
-
   try {
     const found = await getRequestByNumber(db, requestNumber);
     if (!found) {
-      return Response.json({ error: "Request not found." }, { status: 404 });
-    }
-
-    const authorized = (!!token && token === found.trackingToken) || (!!email && email === found.email.toLowerCase());
-    if (!authorized) {
       return Response.json({ error: "Request not found." }, { status: 404 });
     }
 

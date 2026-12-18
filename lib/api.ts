@@ -302,11 +302,8 @@ export const api = {
         xhr.send(file);
       });
     },
-    track: async (requestNumber: string, params: { email?: string; token?: string }) => {
-      const sp = new URLSearchParams();
-      if (params.email) sp.set("email", params.email);
-      if (params.token) sp.set("token", params.token);
-      return apiFetch(`/api/custom-creations/${encodeURIComponent(requestNumber)}?${sp.toString()}`);
+    track: async (requestNumber: string) => {
+      return apiFetch(`/api/custom-creations/${encodeURIComponent(requestNumber)}`);
     },
     quotation: {
       get: async (secureToken: string) => apiFetch(`/api/custom-creations/quotation/${encodeURIComponent(secureToken)}`),

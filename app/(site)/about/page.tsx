@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { InfoLayout } from "@/components/InfoLayout";
+import { Lightbulb, Package, ShieldCheck, Rocket } from "lucide-react";
 import { Button } from "@/components/Button";
+import { PolicyPage, PolicySection } from "@/components/PolicyPage";
 
 export const metadata: Metadata = {
   title: "About",
@@ -10,23 +11,32 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <InfoLayout>
-      <h1 className="text-2xl font-bold">About HamzaOne</h1>
-      <p className="mt-4 text-sm text-text-muted">
-        HamzaOne designs and 3D prints ready-made home, desk and personalised goods — and prints custom models
-        uploaded by customers. Every order is printed in-house in India, quality-checked, and dispatched within
-        3–6 business days.
-      </p>
-      
-      <p className="mt-4 text-sm text-text-muted">
-        We started with a single printer and a love for good design. Today we run a small studio focused on
-        craft, consistency and fast turnaround — whether you&apos;re ordering from our catalogue or sending us your
-        own design.
-      </p>
-      <div className="mt-6 flex gap-3">
-        <Link href="/shop"><Button>Shop the collection</Button></Link>
-        <Link href="/contact"><Button variant="outline">Talk to us</Button></Link>
-      </div>
-    </InfoLayout>
+    <PolicyPage
+      title="About HamzaOne"
+      subtitle="Your Ideas. Made Real."
+      notice={null}
+      footer={
+        <div className="mt-8 flex flex-col items-center gap-3 text-center">
+          <p className="text-base text-text-muted">Have an idea in mind? We&apos;ll design and print it for you.</p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Link href="/shop"><Button>Shop the collection</Button></Link>
+            <Link href="/custom-creations"><Button variant="outline">Start a custom creation</Button></Link>
+          </div>
+        </div>
+      }
+    >
+      <PolicySection icon={Lightbulb} title="Where we started">
+        HamzaOne began with a single 3D printer and a love for good design — turning a hobby into a small studio that designs and prints objects people actually use.
+      </PolicySection>
+      <PolicySection icon={Package} title="What we make">
+        A catalogue of ready-made home decor, desk accessories and personalised gifts, plus fully custom prints designed from your own photos or sketches.
+      </PolicySection>
+      <PolicySection icon={ShieldCheck} title="How we work">
+        Every order is printed in-house in India, hand-finished and quality-checked before it&apos;s packed — nothing is outsourced.
+      </PolicySection>
+      <PolicySection icon={Rocket} title="Where we're headed">
+        We&apos;re still a small, hands-on studio by design — growing slowly so every print gets the attention it deserves.
+      </PolicySection>
+    </PolicyPage>
   );
 }

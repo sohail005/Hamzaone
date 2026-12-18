@@ -104,7 +104,7 @@ export function ShopView({
 
   if (!dataLoaded) {
     return (
-      <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6">
+      <div className="mx-auto min-h-screen max-w-[1280px] px-4 py-8 sm:px-6">
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="aspect-[3/4] animate-pulse rounded-card bg-surface" />
@@ -147,7 +147,7 @@ export function ShopView({
   const catName = category ? categories.find((c) => c.slug === category)?.name : "All products";
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6">
+    <div className="mx-auto min-h-screen max-w-[1280px] px-4 py-8 sm:px-6">
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },

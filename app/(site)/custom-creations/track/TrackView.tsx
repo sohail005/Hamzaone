@@ -25,7 +25,6 @@ type TrackResult = {
 export function TrackView() {
   const params = useSearchParams();
   const [requestNumber, setRequestNumber] = useState(params.get("requestNumber") ?? "");
-  const [email, setEmail] = useState("");
   const [result, setResult] = useState<TrackResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -37,7 +36,7 @@ export function TrackView() {
     setResult(null);
     try {
       const { api } = await import("@/lib/api");
-      const data = (await api.customCreations.track(requestNumber.trim(), { email: email.trim() })) as TrackResult;
+      const data = (await api.customCreations.track(requestNumber.trim())) as TrackResult;
       setResult(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not find that request.");
@@ -50,8 +49,7 @@ export function TrackView() {
     <div className="mx-auto max-w-[640px] px-4 py-12 sm:px-6">
       <h1 className="text-2xl font-bold">Track your custom creation request</h1>
       <form onSubmit={lookup} className="mt-6 flex flex-col gap-4 rounded-card bg-surface p-6 shadow-sm">
-        <Field id="requestNumber" label="Request number" value={requestNumber} onChange={(e) => setRequestNumber(e.target.value)} placeholder="CC-2026-123456" />
-        <Field id="email" label="Email used in your request" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field id="requestNumber" label="Request number" value={requestNumber} onChange={(e) => setRequestNumber(e.target.value)} placeholder="CC-2026-123456" required />
         {error && <p className="text-sm text-error-text">{error}</p>}
         <Button type="submit" loading={loading}>Track request</Button>
       </form>
