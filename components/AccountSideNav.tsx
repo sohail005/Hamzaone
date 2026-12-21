@@ -33,7 +33,7 @@ export function AccountSideNav({ name, email, avatarUrl }: { name: string; email
   }
 
   return (
-    <>
+    <div>
       <div className="relative mb-3 flex flex-col items-center gap-2 overflow-hidden rounded-card bg-gradient-to-br from-accent to-accent-hover p-5 text-center text-white shadow-sm">
         <Link
           href="/account/profile"
@@ -88,6 +88,6 @@ export function AccountSideNav({ name, email, avatarUrl }: { name: string; email
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
