@@ -12,6 +12,7 @@ const badgeStyle: Record<HomeCard["badge"], string> = {
   "made-to-order": "bg-mto-chip-bg text-mto-chip-text",
   "low-stock": "bg-warning-tint text-warning-text",
   new: "bg-dark text-white",
+  "coming-soon": "bg-mto-chip-bg text-mto-chip-text",
 };
 
 const badgeLabel: Record<HomeCard["badge"], string> = {
@@ -19,6 +20,7 @@ const badgeLabel: Record<HomeCard["badge"], string> = {
   "made-to-order": "Made to order",
   "low-stock": "Only 3 left",
   new: "New",
+  "coming-soon": "Coming soon",
 };
 
 export function HomeProductCard({ card, variant = "full" }: { card: HomeCard; variant?: "full" | "compact" }) {
@@ -61,7 +63,7 @@ export function HomeProductCard({ card, variant = "full" }: { card: HomeCard; va
           href={`/products/${card.slug}`}
           className="flex h-11 items-center justify-center rounded-full border border-text text-sm font-semibold text-text transition-colors hover:bg-dark hover:text-white"
         >
-          Choose options
+          {card.badge === "coming-soon" ? "Notify me" : "Choose options"}
         </Link>
       )}
     </div>

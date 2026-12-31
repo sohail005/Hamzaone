@@ -27,6 +27,9 @@ export type Product = {
   shape: "vase" | "planter" | "lamp" | "coaster" | "stand" | "organizer" | "cup" | "riser" | "plate" | "keychain" | "bookmark" | "tag" | "dragon" | "elephant" | "ganesha" | "octopus" | "hook" | "lid" | "gear" | "pull" | "part";
   unavailableCombo?: { color: string; size: string };
   isNew?: boolean;
+  // Visible but not purchasable yet — shown in the home page's Upcoming
+  // section with a "Notify me" signup instead of Add to cart.
+  comingSoon?: boolean;
   // Packed-for-shipping dimensions, used for courier delivery estimates (see
   // lib/skyfleet.ts) and shipment-booking.
   weightKg?: number;

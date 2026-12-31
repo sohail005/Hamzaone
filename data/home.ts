@@ -1,6 +1,6 @@
 import type { Availability } from "./products";
 
-export type HomeCardBadge = "available" | "made-to-order" | "low-stock" | "new";
+export type HomeCardBadge = "available" | "made-to-order" | "low-stock" | "new" | "coming-soon";
 
 export type HomeCard = {
   id: number;

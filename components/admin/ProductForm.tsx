@@ -63,6 +63,8 @@ export function ProductForm({ product }: { product?: Product }) {
     imageKeys: product?.imageKeys ?? [],
     videoKey: product?.videoKey,
     colors: product?.colors ?? [],
+    isNew: product?.isNew ?? false,
+    comingSoon: product?.comingSoon ?? false,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState(false);
@@ -235,6 +237,26 @@ export function ProductForm({ product }: { product?: Product }) {
             placeholder="Leave blank to not track stock"
             hint="Decreases automatically as paid orders come in. The product goes out of stock at 0."
           />
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              checked={form.isNew}
+              onChange={(e) => setForm({ ...form, isNew: e.target.checked })}
+              className="h-4 w-4 rounded border-border-input"
+            />
+            Mark as new arrival
+          </label>
+          <p className="-mt-3 text-xs text-text-muted">Shows a &quot;New&quot; badge and surfaces this product in the New Arrivals section.</p>
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              checked={form.comingSoon}
+              onChange={(e) => setForm({ ...form, comingSoon: e.target.checked })}
+              className="h-4 w-4 rounded border-border-input"
+            />
+            Coming soon (not purchasable yet)
+          </label>
+          <p className="-mt-3 text-xs text-text-muted">Shows in the home page&apos;s Upcoming section with a &quot;Notify me&quot; signup instead of Add to cart. Subscribers are emailed automatically when you uncheck this.</p>
 
           <h2 className="mt-2 text-sm font-semibold">Manufacturing</h2>
           <div>

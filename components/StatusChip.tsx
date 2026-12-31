@@ -32,6 +32,6 @@ const tones: Record<GenericChipTone, string> = {
   accent: "bg-mto-chip-bg text-mto-chip-text",
 };
 
-export function StatusChip({ tone, children }: { tone: GenericChipTone; children: React.ReactNode }) {
-  return <span className={cx("inline-flex rounded-chip px-2.5 py-1 text-xs font-medium", tones[tone])}>{children}</span>;
+export function StatusChip({ tone, children, className }: { tone: GenericChipTone; children: React.ReactNode; className?: string }) {
+  return <span className={cx("inline-flex rounded-chip px-2.5 py-1 text-xs font-medium", tones[tone], className)}>{children}</span>;
 }

@@ -12,7 +12,7 @@ const Product3DViewer = dynamic(() => import("./Product3DViewer").then((m) => m.
   ssr: false,
   loading: () => <div className="aspect-square animate-pulse rounded-panel bg-art-tile" />,
 });
-import { AvailabilityChip } from "./StatusChip";
+import { AvailabilityChip, StatusChip } from "./StatusChip";
 import { PriceDisplay } from "./PriceDisplay";
 import { Button } from "./Button";
 import { Field } from "./Input";
@@ -48,6 +48,10 @@ export function ProductDetail({ product }: { product: Product }) {
   const [notified, setNotified] = useState(false);
   const [notifyError, setNotifyError] = useState<string | null>(null);
   const [notifying, setNotifying] = useState(false);
+  const [launchEmail, setLaunchEmail] = useState("");
+  const [launchNotified, setLaunchNotified] = useState(false);
+  const [launchError, setLaunchError] = useState<string | null>(null);
+  const [launchNotifying, setLaunchNotifying] = useState(false);
   const [specsOpen, setSpecsOpen] = useState(false);
   const [category, setCategory] = useState<Category | null>(null);
 
@@ -114,6 +118,28 @@ export function ProductDetail({ product }: { product: Product }) {
       setNotifyError(err instanceof Error ? err.message : "Could not save your request. Please try again.");
     } finally {
       setNotifying(false);
+    }
+  }
+
+  async function subscribeToLaunch(e: React.FormEvent) {
+    e.preventDefault();
+    setLaunchNotifying(true);
+    setLaunchError(null);
+    try {
+      const res = await fetch(`/api/products/${encodeURIComponent(product.slug)}/notify-launch`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: launchEmail.trim() }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error ?? "Could not save your request. Please try again.");
+      }
+      setLaunchNotified(true);
+    } catch (err) {
+      setLaunchError(err instanceof Error ? err.message : "Could not save your request. Please try again.");
+    } finally {
+      setLaunchNotifying(false);
     }
   }
 
@@ -211,12 +237,16 @@ export function ProductDetail({ product }: { product: Product }) {
 
         <div className="flex flex-col gap-5">
           <div>
-            <AvailabilityChip status={isOOS ? "out-of-stock" : product.availability} />
+            {product.comingSoon ? (
+              <StatusChip tone="accent">Coming soon</StatusChip>
+            ) : (
+              <AvailabilityChip status={isOOS ? "out-of-stock" : product.availability} />
+            )}
             <h1 className="mt-2 text-[28px] font-bold leading-tight">{product.name}</h1>
             <PriceDisplay amount={price} size="lg" showGst className="mt-2" />
           </div>
 
-          {!isOOS && (
+          {!isOOS && !product.comingSoon && (
             <>
               <div>
                 <h3 className="mb-2 text-sm font-semibold">Colour</h3>
@@ -308,7 +338,23 @@ export function ProductDetail({ product }: { product: Product }) {
             </>
           )}
 
-          {isOOS && (
+          {product.comingSoon && (
+            <div className="rounded-card border border-border p-5">
+              <h3 className="text-sm font-semibold">This item hasn&apos;t launched yet</h3>
+              <p className="mt-1 text-sm text-text-muted">Leave your email and we&apos;ll let you know the moment it&apos;s available to shop.</p>
+              {launchNotified ? (
+                <p className="mt-2 text-sm text-success-text">You&apos;re subscribed — we&apos;ll email you when it launches.</p>
+              ) : (
+                <form onSubmit={subscribeToLaunch} className="mt-3 flex gap-2">
+                  <Field id="notify-launch" type="email" required value={launchEmail} onChange={(e) => setLaunchEmail(e.target.value)} placeholder="you@example.com" className="flex-1" />
+                  <Button type="submit" disabled={launchNotifying}>{launchNotifying ? "Subscribing…" : "Notify me"}</Button>
+                </form>
+              )}
+              {launchError && <p className="mt-2 text-sm text-error-text">{launchError}</p>}
+            </div>
+          )}
+
+          {isOOS && !product.comingSoon && (
             <div className="rounded-card border border-border p-5">
               <h3 className="text-sm font-semibold">This item is out of stock</h3>
               <p className="mt-1 text-sm text-text-muted">Subscribe for HamzaOne updates — as soon as it&apos;s back in stock, we&apos;ll email you to let you know it&apos;s available to shop.</p>
@@ -341,7 +387,7 @@ export function ProductDetail({ product }: { product: Product }) {
         </div>
       </div>
 
-      {!isOOS && (
+      {!isOOS && !product.comingSoon && (
         <div className="fixed bottom-0 left-0 right-0 z-30 flex items-center gap-3 border-t border-border bg-surface p-4 shadow-lg md:hidden">
           <div className="flex items-center rounded-full border border-border-input">
             <button className="px-3 py-1.5" onClick={() => setQty((q) => Math.max(1, q - 1))}>−</button>

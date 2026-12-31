@@ -21,7 +21,7 @@ async function ensureSeeded(kv: KVStore) {
 
 export async function listProducts(
   kv: KVStore,
-  filter?: { category?: string; featured?: boolean; includeUnpublished?: boolean },
+  filter?: { category?: string; featured?: boolean; upcoming?: boolean; includeUnpublished?: boolean },
 ): Promise<Product[]> {
   await ensureSeeded(kv);
   const slugs = await readIndex(kv);
@@ -30,6 +30,7 @@ export async function listProducts(
   if (!filter?.includeUnpublished) result = result.filter((p) => p.published !== false);
   if (filter?.category) result = result.filter((p) => p.category === filter.category);
   if (filter?.featured) result = result.filter((p) => p.isNew === true || p.availability === "low-stock");
+  if (filter?.upcoming) result = result.filter((p) => p.comingSoon === true);
   return result;
 }
 

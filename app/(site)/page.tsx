@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const env = await getWorkerEnv();
   const kv = getKV(env, "DATA_KV");
-  const [categories, products, { featured, newArrivals }, homeSettings, homeReviews] = await Promise.all([
+  const [categories, products, { featured, newArrivals, upcoming }, homeSettings, homeReviews] = await Promise.all([
     kv ? listCategories(kv) : [],
     kv ? listProducts(kv) : [],
     getFeaturedAndNewArrivals(),
@@ -34,6 +34,7 @@ export default async function HomePage() {
 
   const featuredProducts = featured as Array<{ id: number; name: string; slug: string; price: number; shape: string; color: string; badge: string; availability: string }>;
   const newArrivalsProducts = newArrivals as Array<{ id: number; name: string; slug: string; price: number; shape: string; color: string; badge: string; availability: string }>;
+  const upcomingProducts = upcoming as Array<{ id: number; name: string; slug: string; price: number; shape: string; color: string; badge: string; availability: string }>;
 
   return (
     <main className="flex flex-col">
@@ -189,6 +190,22 @@ export default async function HomePage() {
           <p className="mt-6 text-sm text-text-muted">No products yet — check back soon.</p>
         )}
       </section>
+
+      {upcomingProducts.length > 0 && (
+        <section className="mx-auto w-full px-4 py-9 sm:px-6" style={{ maxWidth: 1280 }}>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span className="eyebrow text-xs font-semibold uppercase tracking-[0.08em] text-text-muted">On the print bed</span>
+              <h2 className="mt-1 text-[36px] font-bold">Coming soon</h2>
+            </div>
+          </div>
+          <div className="mt-6 grid grid-cols-2 gap-6 md:grid-cols-4">
+            {upcomingProducts.map((p) => (
+              <HomeProductCard key={p.id} card={p as unknown as never} variant="compact" />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="border-y border-border bg-surface">
         <div className="mx-auto grid w-full grid-cols-2 gap-8 px-4 py-16 sm:px-6 sm:grid-cols-4" style={{ maxWidth: 1280 }}>

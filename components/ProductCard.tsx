@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Heart } from "lucide-react";
 import { isProductOutOfStock, type Product } from "@/data/products";
 import { ProductImage } from "./ProductImage";
-import { AvailabilityChip } from "./StatusChip";
+import { AvailabilityChip, StatusChip } from "./StatusChip";
 import { PriceDisplay } from "./PriceDisplay";
 import { useWishlist } from "@/store/wishlist";
 import { cx } from "@/lib/format";
@@ -18,7 +18,11 @@ export function ProductCard({ product }: { product: Product }) {
     <div className="group relative flex flex-col gap-3">
       <Link href={`/products/${product.slug}`} className="relative block">
         <ProductImage imageKey={product.imageKeys?.[0]} shape={product.shape} color={product.colors[0].hex} className="aspect-square rounded-card" />
-        <AvailabilityChip status={isOOS ? "out-of-stock" : product.availability} className="absolute left-3 top-3" />
+        {product.comingSoon ? (
+          <StatusChip tone="accent" className="absolute left-3 top-3">Coming soon</StatusChip>
+        ) : (
+          <AvailabilityChip status={isOOS ? "out-of-stock" : product.availability} className="absolute left-3 top-3" />
+        )}
         <button
           type="button"
           aria-label={wished ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
@@ -41,7 +45,14 @@ export function ProductCard({ product }: { product: Product }) {
         </div>
         <PriceDisplay amount={product.price} />
       </div>
-      {isOOS ? (
+      {product.comingSoon ? (
+        <Link
+          href={`/products/${product.slug}`}
+          className="flex h-11 items-center justify-center rounded-full border border-text text-sm font-semibold text-text transition-colors hover:bg-dark hover:text-white"
+        >
+          Notify me
+        </Link>
+      ) : isOOS ? (
         <Link
           href={`/products/${product.slug}`}
           className="flex h-11 items-center justify-center rounded-full border border-text text-sm font-semibold text-text transition-colors hover:bg-dark hover:text-white"

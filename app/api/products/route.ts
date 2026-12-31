@@ -70,6 +70,7 @@ export async function POST(request: Request) {
     imageKeys: Array.isArray(body.imageKeys) ? body.imageKeys.filter((k): k is string => typeof k === "string") : undefined,
     videoKey: typeof body.videoKey === "string" ? body.videoKey : undefined,
     isNew: body.isNew,
+    comingSoon: body.comingSoon,
     published: body.published,
     largePrice: body.largePrice,
     unavailableCombo: body.unavailableCombo,

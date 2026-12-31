@@ -4,6 +4,8 @@ import { getKV, getWorkerEnv } from "@/lib/server/kv";
 import { deleteProduct, getProductBySlug, updateProduct } from "@/lib/server/products-store";
 import { takeRestockSubscribers } from "@/lib/server/restock-notify-store";
 import { sendBackInStockEmail } from "@/lib/server/email-templates/restock";
+import { takeLaunchSubscribers } from "@/lib/server/launch-notify-store";
+import { sendProductLaunchedEmail } from "@/lib/server/email-templates/launch";
 import { isProductOutOfStock, type Product } from "@/data/products";
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
@@ -80,6 +82,17 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ sl
       subscribers.map((email) =>
         sendBackInStockEmail(env, { email, productName: product.name, productSlug: product.slug }).catch((error) =>
           console.error("Could not send a back-in-stock email.", error),
+        ),
+      ),
+    );
+  }
+
+  if (existing?.comingSoon && !product.comingSoon) {
+    const subscribers = await takeLaunchSubscribers(kv, slug);
+    await Promise.all(
+      subscribers.map((email) =>
+        sendProductLaunchedEmail(env, { email, productName: product.name, productSlug: product.slug }).catch((error) =>
+          console.error("Could not send a product-launched email.", error),
         ),
       ),
     );
