@@ -198,9 +198,12 @@ export async function checkRateLimit(kv: KVStore, bucket: string, max: number) {
   // same bucket could all read the same pre-increment count and all pass
   // before any of them writes the increment back — the lock serializes
   // same-bucket requests so the count is read and written as one step.
-  // Kept short (no polling backoff beyond a quick handful of tries) since
-  // this runs on every single API request and must stay fast for the common
-  // case of one request per bucket at a time.
+  // The wait itself is kept short (no polling backoff beyond a quick handful
+  // of tries) since this runs on every single API request and must stay fast
+  // for the common case of one request per bucket at a time. The lock's own
+  // TTL is a separate, longer-lived crash-recovery floor (Cloudflare KV's
+  // minimum, 60s) — it only matters if a holder dies before its `finally`
+  // runs, not the normal fast path.
   try {
     return await withKVLock(
       kv,
@@ -212,7 +215,7 @@ export async function checkRateLimit(kv: KVStore, bucket: string, max: number) {
         await kv.put(key, JSON.stringify({ count: count + 1 }), { expirationTtl: RATE_LIMIT_WINDOW_SECONDS });
         return true;
       },
-      { ttlSeconds: 5, maxWaitMs: 2000, pollMs: 50 },
+      { maxWaitMs: 2000, pollMs: 50 },
     );
   } catch (error) {
     // Only reachable under an extreme same-bucket burst that outlasts the

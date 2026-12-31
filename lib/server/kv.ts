@@ -25,7 +25,11 @@ export async function withKVLock<T>(
   fn: () => Promise<T>,
   options?: { ttlSeconds?: number; maxWaitMs?: number; pollMs?: number },
 ): Promise<T> {
-  const ttlSeconds = options?.ttlSeconds ?? 30;
+  // Cloudflare KV rejects expirationTtl below 60s, so the lock itself can
+  // never expire faster than that — this only matters if a holder crashes
+  // without reaching the `finally` below; the normal path deletes the lock
+  // immediately on completion, so a 60s floor doesn't slow anything down.
+  const ttlSeconds = Math.max(60, options?.ttlSeconds ?? 60);
   const maxWaitMs = options?.maxWaitMs ?? 10000;
   const pollMs = options?.pollMs ?? 150;
   const deadline = Date.now() + maxWaitMs;

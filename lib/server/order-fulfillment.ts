@@ -147,8 +147,10 @@ export async function fulfillPaidOrder(
       return updated;
     },
     // Holds the lock for the full fulfillment path (stock/coupon/shipment/
-    // emails can take several seconds for a slow Skyfleet call), so the TTL
-    // and max wait both need enough headroom for that, not just a quick KV op.
-    { ttlSeconds: 45, maxWaitMs: 40000, pollMs: 300 },
+    // emails can take several seconds for a slow Skyfleet call), so the max
+    // wait needs enough headroom for that, not just a quick KV op. The TTL
+    // floor (60s, Cloudflare KV's minimum) only matters if a holder crashes
+    // mid-fulfillment without reaching its `finally`.
+    { maxWaitMs: 40000, pollMs: 300 },
   );
 }

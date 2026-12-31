@@ -288,7 +288,7 @@ export async function resolveStoredOrderForPayment(kv: KVStore, razorpayOrderId:
       await deleteCheckoutIntent(kv, intent);
       return intent;
     },
-    { ttlSeconds: 20, maxWaitMs: 15000, pollMs: 200 },
+    { maxWaitMs: 15000, pollMs: 200 },
   );
 }
 
