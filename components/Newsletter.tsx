@@ -26,13 +26,13 @@ export function Newsletter() {
   if (hidden) return null;
 
   return (
-    <div className="flex flex-col items-center justify-between gap-8 rounded-sheet bg-art-tile p-8 sm:p-12 sm:flex-row">
-      <div className="flex-1" style={{ flexBasis: 320 }}>
+    <div className="flex flex-col items-stretch gap-6 rounded-sheet bg-art-tile p-8 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:p-12">
+      <div className="flex-1 sm:basis-[320px]">
         <h2 className="text-[32px] font-bold">New drops, first.</h2>
         <p className="mt-2 text-text-muted">One email when a new collection lands. No spam, unsubscribe anytime.</p>
       </div>
       {subscribed ? (
-        <p role="status" className="font-semibold text-success-text" style={{ flex: "1 1 360px" }}>
+        <p role="status" className="font-semibold text-success-text sm:flex-1 sm:basis-[360px]">
           ✓ You are subscribed. Check your inbox for a welcome email.
         </p>
       ) : (
@@ -60,8 +60,7 @@ export function Newsletter() {
               setSubmitting(false);
             }
           }}
-          className="flex flex-wrap gap-2"
-          style={{ flex: "1 1 360px" }}
+          className="flex flex-wrap items-start gap-2 sm:flex-1 sm:basis-[360px]"
         >
           <label htmlFor="nl" className="sr-only">Email address</label>
           <input
@@ -71,8 +70,7 @@ export function Newsletter() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="h-12 flex-1 rounded-input border border-border-input bg-surface px-3.5 text-base outline-none focus:border-text"
-            style={{ flexBasis: 220 }}
+            className="h-12 flex-1 rounded-input border border-border-input bg-surface px-3.5 text-base outline-none focus:border-text sm:basis-[220px]"
           />
           <Button type="submit" variant="secondary" disabled={submitting}>
             {submitting ? "Subscribing…" : "Subscribe"}
